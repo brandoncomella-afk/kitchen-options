@@ -64,10 +64,9 @@ M = {
   'dw': [("for (const dx of [620, 688])", "box(len(46), 0.06, 0.12, mats.brass, wx(dx)")],
   'sinkdoors': [("for (const dx of [743, 782])", "wx(dx === 743")]}),
 }
-# Option 5 is the existing kitchen with the entry walled off, a gap in the peninsula and the island in the nook
+# Option 5 is the existing kitchen with a counter across the entry, a gap in the peninsula and the island in the nook
 M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feats=dict(M['existing']['feats'],
-  newwall=[("addPrism([[486, 602.5]", None)],
-  pen=M['existing']['feats']['pen'] + [("addPrism([[621.5, 571.5], [652, 602.5], [590.5", "addPrism([[621.5, 571.5], [652, 602.5], [589")]))
+  newcounter=[("addDoubleDoorBase(len(118), 2.92", "addPrism([[494, 566]")]))
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
 CSS = """<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
 @media(max-width:640px){.measure-label{font-size:10px!important;padding:2px 6px!important}}

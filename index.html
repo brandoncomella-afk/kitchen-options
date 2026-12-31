@@ -93,7 +93,7 @@ ul{margin:0;padding-left:18px}li{margin-bottom:6px}
 // [key, label, on by default]. A key missing from an option's list is not offered there.
 const FEATS = {
   dims: ['Dimensions', true], triangle: ['Work triangle', false], column: ['Existing column', false],
-  demo: ['Pantry and desk walls', true], base: ['Back and right-wall counters', true], pen: ['Peninsula', true], island: ['Island', true], newwall: ['New wall across the old entry', true],
+  demo: ['Pantry and desk walls', true], base: ['Back and right-wall counters', true], pen: ['Peninsula', true], island: ['Island', true], newcounter: ['New counter across the old entry', true],
   uppers: ['Upper cabinets and shelves', true], tall: ['Pantry-wall cabinets', true], desk: ['Built-in desk', true],
   fridge: ['Fridge', true], ovens: ['Double wall ovens', true], cooktop: ['Cooktop and hood', true], sink: ['Sink', true], dw: ['Dishwashers', true],
   lift: ['Mixer lift cabinet', true], mixerUp: ['Raise the mixer', false], cart: ['Baking cart', true], stools: ['Stools', true]
@@ -126,11 +126,11 @@ const OPTIONS = [
     feats: 'dims triangle column base pen uppers tall fridge ovens cooktop sink dw lift mixerUp cart stools', needs: { sink: 'pen', dw: 'pen', cooktop: 'base', mixerUp: 'lift', stools: 'pen' },
     labels: { triangle: 'Work triangle (replaces dimensions)' },
     checks: [COLUMN_NOTE, DESK_NOTE, 'Can the right-hand wall end about 12″ sooner than it does today?', 'The 15″ stool overhang needs support.', 'Sink and dishwasher lines move to the peninsula. Hood duct route is not worked out.'] },
-  { id: 'option5', tab: 'Option 5', name: 'Option 5: walk-through peninsula', text: 'The existing kitchen with three changes. A wall closes the entry beside the desk, a walk-through is cut in the middle of the diagonal peninsula, and the island moves to the breakfast nook.',
-    facts: [['Sink', 'Peninsula, right of the walk-through, about 24″ wide'], ['Dishwasher', 'Peninsula, left of the walk-through'], ['Range', 'Right wall, unchanged'], ['Fridge', 'Back wall, unchanged'], ['Walk-through', '36″ wide'], ['Island', '62″ × 30″, in the nook'], ['Tightest gap', '19″, island to laundry wall']],
-    feats: 'dims column demo newwall base pen island uppers desk fridge cooktop sink dw stools', needs: { sink: 'pen', dw: 'pen' },
+  { id: 'option5', tab: 'Option 5', name: 'Option 5: walk-through peninsula', text: 'The existing kitchen with three changes. A counter closes the entry beside the desk, the diagonal peninsula becomes one flat counter with a walk-through in the middle, and the island moves to the breakfast nook.',
+    facts: [['Sink', 'Peninsula, right of the walk-through, about 24″ wide'], ['Dishwasher', 'Peninsula, left of the walk-through'], ['Range', 'Right wall, unchanged'], ['Fridge', 'Back wall, unchanged'], ['Walk-through', '36″ wide'], ['New counter', 'About 25″ deep, beside the desk, open above'], ['Diagonal', 'One height, no raised bar'], ['Island', '62″ × 30″, in the nook'], ['Tightest gap', '19″, island to laundry wall']],
+    feats: 'dims column demo newcounter base pen island uppers desk fridge cooktop sink dw stools', needs: { sink: 'pen', dw: 'pen' },
     labels: { cooktop: 'Range and microwave', dw: 'Dishwasher', stools: 'Plants and trash can', column: ['Existing column', true] },
-    checks: ['The column stays. Is anything in the peninsula or its raised bar wall structural? Unknown.', 'The sink and dishwasher sit on opposite sides of the walk-through, so water and drain lines need a route under the floor.', 'The sink shrinks from about 30″ to 24″ to fit beside the walk-through.', 'The island is 36″ from the desk but only 19″ from the laundry wall.', 'Island wiring: the existing island has an outlet, so its power has to move with it.'] }
+    checks: ['The column stays. The raised bar and the low wall under it come out. Check them for wiring, pipes and anything structural.', 'The sink and dishwasher sit on opposite sides of the walk-through, so water and drain lines need a route under the floor.', 'The sink shrinks from about 30″ to 24″ to fit beside the walk-through.', 'The island is 36″ from the desk but only 19″ from the laundry wall.', 'Island wiring: the existing island has an outlet, so its power has to move with it.'] }
 ];
 const COMMENTS = ''; // web address of the comment store (tools/comments.gs). Comments stay hidden while this is empty.
 const $ = id => document.getElementById(id), frame = $('view');

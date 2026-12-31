@@ -305,7 +305,7 @@
 
   <div class="hud-title">
     <h1>Option 5: Walk-Through Peninsula</h1>
-    <p>Original kitchen, entry walled off, 36" walk-through, island in the nook</p>
+    <p>Original kitchen, counter across the old entry, 36" walk-through, island in the nook</p>
   </div>
 
   <div class="hud-right">
@@ -804,7 +804,7 @@
       addBox(len(82), H - 6.8, 0.44, mats.wall, wx(237), 6.8 + (H - 6.8) / 2, wz(610), kitchenGroup);
       addWallSpan(486, 528, 486, 610, H, 0.44, mats.wall); // end nib facing 5' 1" threshold
       __tag('demo');
-      // NEW: wall closing the 5' 1" entry, in line with the desk wall, ending against the peninsula
+      // NEW: counter across the 5' 1" entry, joining the lower end of the peninsula
       function addPrism(pts, h, y, mat) {
         const sh = new THREE.Shape();
         pts.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](wx(x), -wz(z)));
@@ -814,8 +814,10 @@
         kitchenGroup.add(m);
       }
       __n = kitchenGroup.children.length;
-      addPrism([[486, 602.5], [652, 602.5], [667, 617.5], [486, 617.5]], H, 0, mats.wall);
-      __tag('newwall');
+      addDoubleDoorBase(len(118), 2.92, len(68), wx(554), 1.46, wz(602), Math.PI, false);
+      addPrism([[613, 568], [626, 568], [622, 572], [670, 622], [656, 636], [613, 636]], 2.92, 0, mats.cherry);
+      addPrism([[494, 566], [625.2, 566], [619.7, 571.5], [672, 623.8], [657.8, 638], [494, 638]], 0.14, 2.92, mats.granite);
+      __tag('newcounter');
       // Pantry Room behind bottom-left door (sx: 165..318, sy: 610..710)
       addBox(len(155), 0.18, len(102), mats.tile, wx(242), -0.09, wz(660), kitchenGroup, false, true);
       addWallSpan(165, 610, 165, 710, H, 0.42, mats.wall); // left pantry wall
@@ -951,15 +953,15 @@
 
       // Stainless Steel Dishwasher (local x = -208)
       const dwGroup = new THREE.Group();
-      dwGroup.position.set(len(-227), 1.44, len(34));
+      dwGroup.position.set(len(-221), 1.44, len(34));
       dwGroup.rotation.y = Math.PI;
       addBox(len(66), 2.86, len(66), mats.stainless, 0, 0, 0, dwGroup);
       addBox(len(56), 0.08, 0.14, mats.nickel, 0, 1.15, len(35), dwGroup);
       addBox(0.86, 1.06, 0.06, mats.towel, 0, 0.58, len(38), dwGroup, true);
       penGroup.add(dwGroup);
 
-      addBox(len(9), 2.92, len(68), mats.cherry, len(-264.5), 1.46, len(34), penGroup);
-      addBox(len(8), 2.92, len(68), mats.cherry, len(-189.5), 1.46, len(34), penGroup);
+      addBox(len(15), 2.92, len(68), mats.cherry, len(-261.5), 1.46, len(34), penGroup);
+      addBox(len(2.5), 2.92, len(68), mats.cherry, len(-186.5), 1.46, len(34), penGroup);
 
       // Peninsula granite countertop (36" high)
       addBox(len(85), 0.14, len(74), mats.granite, len(-227.5), 2.99, len(35), penGroup);
@@ -976,18 +978,11 @@
       stem.position.set(0, 0.42, 0); faucet.add(stem);
       penGroup.add(faucet);
 
-      // Raised Breakfast Bar Knee Wall & Tiered Granite Ledge (42" high, SE side)
-      addBox(len(87), 3.48, 0.36, mats.wall, len(-228.5), 1.74, len(70), penGroup);
-      addBox(len(107), 3.48, 0.36, mats.wall, len(-29.5), 1.74, len(70), penGroup);
-      addBox(len(87), 0.14, len(36), mats.granite, len(-228.5), 3.55, len(72), penGroup);
-      addBox(len(107), 0.14, len(36), mats.granite, len(-29.5), 3.55, len(72), penGroup);
+      // Finished back panel, living-room side
+      addBox(len(84), 2.92, 0.06, mats.cherry, len(-227), 1.46, len(69), penGroup);
       // Tile-to-wood strip in the walk-through
       addBox(len(102), 0.05, 0.28, mats.woodFloor, len(-134), 0.025, len(27), penGroup, false, true);
-      // Counter filler where the lower piece meets the new wall
-      __n = kitchenGroup.children.length;
-      addPrism([[621.5, 571.5], [652, 602.5], [590.5, 602.5]], 2.92, 0, mats.cherry);
-      addPrism([[621.5, 571.5], [652, 602.5], [589, 602.5]], 0.14, 2.92, mats.granite);
-      __tag('pen');
+
 
       // ================================================================
       // 6. ISLAND, STRAIGHTENED AND MOVED TO THE NOOK (same size)
@@ -1006,7 +1001,7 @@
 
       // Black Trash Can beside SW short end of island
       const trash = new THREE.Group();
-      trash.position.set(wx(522), 0, wz(580));
+      trash.position.set(wx(358), 0, wz(390));
       const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 2.25, 18), mats.trashBlack);
       tBody.scale.set(0.85, 1, 1.18); tBody.position.y = 1.125; tBody.castShadow = true; trash.add(tBody);
       const tLid = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.48, 0.14, 18), mats.trashBlack);
