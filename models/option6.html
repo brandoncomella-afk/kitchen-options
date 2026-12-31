@@ -163,7 +163,7 @@
       .dpad { display: grid; }
     }
   </style>
-<style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
+<style>.title-card,.hint,#toggle-mixer-btn,#toggle-proof-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
 .spot-btn{padding:7px 9px}.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
 button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 @media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
@@ -189,6 +189,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
     <button id="toggle-avatar-btn" class="btn btn-accent" type="button">Switch to 3rd-Person Avatar</button>
     <button id="toggle-mixer-btn" class="btn btn-accent" type="button">Tuck Spiral Mixer</button>
     <button id="toggle-doors-btn" class="btn" type="button">Open Doors</button>
+    <button id="toggle-proof-btn" class="btn" type="button">Open Proofing Drawer</button>
     <button id="toggle-panel-btn" class="btn" type="button">Controls</button>
     <div id="controls-panel" class="panel hidden">
       <div>
@@ -330,6 +331,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         herb: new THREE.MeshStandardMaterial({ color: 0x3b7a44, roughness: 0.85 }),
         herbLight: new THREE.MeshStandardMaterial({ color: 0x5ca053, roughness: 0.82 }),
         terracotta: new THREE.MeshStandardMaterial({ color: 0xb96845, roughness: 0.78 }),
+        dough: new THREE.MeshStandardMaterial({ color: 0xf3e3c3, roughness: 0.9 }),
         bread: new THREE.MeshStandardMaterial({ color: 0xc28a49, roughness: 0.82 }),
         wineBottle: new THREE.MeshStandardMaterial({ color: 0x2a4526, roughness: 0.22 }),
         mixerRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.20, metalness: 0.28 }),
@@ -687,6 +689,18 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(len(74), 2.1, 0.12, mats.brass, 0, 1.05, 0, ovBotDoorG);
       box(len(64), 1.4, 0.08, mats.blackGlass, 0, 0.90, 0.05, ovBotDoorG, false);
       ovG.add(ovBotDoorG);
+      // 30" proofing drawer under the ovens, with trays of dough inside (slides out)
+      box(len(76), 1.16, 0.03, mats.blackGlass, 0, 0.98, len(34) + 0.01, ovG, false);
+      const proofG = new THREE.Group(); proofG.position.set(0, 0.98, len(34) + 0.08); ovG.add(proofG);
+      box(len(74), 1.08, 0.12, mats.stainless, 0, 0, 0, proofG);
+      box(len(56), 0.07, 0.1, mats.brass, 0, 0.32, 0.12, proofG, false);
+      box(0.5, 0.12, 0.02, mats.blackGlass, 0, -0.3, 0.07, proofG, false); // temperature and humidity display
+      box(len(68), 0.05, 1.6, mats.stainless, 0, -0.38, -0.85, proofG);
+      for (const s of [-1, 1]) box(0.05, 0.62, 1.6, mats.stainless, s * len(34), -0.08, -0.85, proofG);
+      for (const dx of [-0.62, 0, 0.62]) for (const dz of [-0.45, -1.15]) {
+        const dough = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12), mats.dough);
+        dough.scale.y = 0.62; dough.position.set(dx, -0.2, dz); dough.castShadow = true; proofG.add(dough);
+      }
       root.add(ovG);
       __tag('ovens');
 
@@ -809,7 +823,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         { id: 'garage',  label: 'Garage Door',     sx: 836, sy: 390, yaw:  0.02 },
         { id: 'laundry', label: 'Garage Laundry',  sx: 745, sy: -130, yaw:  3.20, pitch: -0.26 },
         { id: 'range',   label: 'Hearth Range',    sx: 575, sy: 335, yaw:  0.05 },
-        { id: 'wine',    label: 'Pantry & Ovens', sx: 350, sy: 395, yaw:  2.95 },
+        { id: 'wine',    label: 'Pantry & Ovens', sx: 350, sy: 395, yaw:  2.95, pitch: -0.22 },
         { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 620, yaw:  0.05 },
         { id: 'sink',    label: 'Sink Wall',       sx: 335, sy: 365, yaw: -0.33 }
       ];
@@ -851,6 +865,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       let yaw = 1.28, targetYaw = 1.28;
       let pitch = -0.07, targetPitch = -0.07;
       let avatarMode = false, mixerUp = true, liftY = 3.16, targetLiftY = 3.16;
+      let proofOpen = false, proofT = 0; // proofing drawer
       let doorsOpen = false, doorT = 0, targetDoorT = 0, gliding = false;
 
       const fmtFtIn = i => `${Math.floor(i / 12)}' ${i % 12}"`;
@@ -951,6 +966,10 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         doorsBtn.textContent = doorsOpen ? 'Close Doors' : 'Open Doors';
         doorsBtn.classList.toggle('btn-accent', doorsOpen);
       });
+      const proofBtn = document.getElementById('toggle-proof-btn');
+      proofBtn.addEventListener('click', () => {
+        proofOpen = !proofOpen; proofBtn.textContent = proofOpen ? 'Close Proofing Drawer' : 'Open Proofing Drawer'; proofBtn.classList.toggle('btn-accent', proofOpen);
+      });
       document.getElementById('toggle-panel-btn').addEventListener('click', () => document.getElementById('controls-panel').classList.toggle('hidden'));
       const hSlider = document.getElementById('height-slider'), hVal = document.getElementById('height-val');
       hSlider.addEventListener('input', () => {
@@ -1048,6 +1067,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         frLeftDoorG.rotation.y = -doorT * 1.65;
         frRightDoorG.rotation.y = doorT * 1.65;
         panDoorG.rotation.y = doorT * 1.6;
+        proofT += ((proofOpen ? 1 : 0) - proofT) * 0.1; proofG.position.z = len(34) + 0.08 + proofT * 1.45;
         dw1DoorG.rotation.x = doorT * Math.PI * 0.47;
         dw2DoorG.rotation.x = doorT * Math.PI * 0.47;
 
@@ -1099,7 +1119,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         g.visible = false; root.add(g); FEAT.column = [g]; }
 
       // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
-      FEAT.lift = [liftG]; FEAT.rack = [rackG];
+      FEAT.lift = [liftG]; FEAT.rack = [rackG]; FEAT.proof = [proofG];
       let shared = null, evening = false; // shared = the viewpoint carried over from another option
       const above = { on: false, c: [wx(495), 1.4, wz(425), 30, 0.05, 0.5], yaw: 0,
         set(on) {
@@ -1139,6 +1159,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         if (s) {
           Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
           if (s.mixerUp !== mixerUp) mixerBtn.click();
+          if (s.proofOpen !== proofOpen) proofBtn.click();
           document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
           if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }
         }

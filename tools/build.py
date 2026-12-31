@@ -141,14 +141,14 @@ __EXTRA__
         parent.postMessage({ ready: true }, '*');
       })();
 """
-CSS6 = """<style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
+CSS6 = """<style>.title-card,.hint,#toggle-mixer-btn,#toggle-proof-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
 .spot-btn{padding:7px 9px}.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
 button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 @media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
 <meta name="robots" content="noindex,nofollow">"""
 HOOK6 = """
       // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
-      FEAT.lift = [liftG]; FEAT.rack = [rackG];
+      FEAT.lift = [liftG]; FEAT.rack = [rackG]; FEAT.proof = [proofG];
       let shared = null, evening = false; // shared = the viewpoint carried over from another option
       const above = { on: false, c: [wx(495), 1.4, wz(425), 30, 0.05, 0.5], yaw: 0,
         set(on) {
@@ -188,6 +188,7 @@ HOOK6 = """
         if (s) {
           Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
           if (s.mixerUp !== mixerUp) mixerBtn.click();
+          if (s.proofOpen !== proofOpen) proofBtn.click();
           document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
           if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }
         }
