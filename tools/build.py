@@ -81,16 +81,17 @@ M['option6'] = dict(file='kitchen_redesign_option6_conservatory_3d.html', feats=
   'glass': [("steelWindowSpan(265, 173, 72, 173", "steelWindowSpan(165, 548, 72, 548")],
   'tree': [("const treeG = new THREE.Group()", "root.add(treeG);")],
   'base': [("box(len(395), 2.92, len(74)", "box(len(395), 0.18, len(78)")],
-  'dining': [("const dineG = new THREE.Group(); root.add(dineG);", None)], 'laundry': [("const laundryG = new THREE.Group()", "root.add(laundryG);")],
+  'dining': [("const dineG = new THREE.Group(); root.add(dineG);", None)], 'laundry': [("const laundryG = new THREE.Group(); root.add(laundryG);", None)],
+  'pantry': [("const pantryG = new THREE.Group(); root.add(pantryG);", None)],
   'oldwalls': [("const oldG = new THREE.Group()", None)],
   'cooktop': [("box(len(136), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
   'uppers': [("for (const vx of [341, 437])", None)],
   'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(461)", "root.add(dw1DoorG);"), ("box(len(62), 2.35, 0.06, mats.blackGlass, wx(313)", "root.add(dw2DoorG);")],
   'sink': SINK, 'island': [("root.add(islG);", None)],
   'stools': [("stoolCoords.forEach(", "root.add(st);")],
-  'ovens': OVEN, 'tall': [("const wineG = new THREE.Group()", "root.add(wineG);")],
+  'ovens': OVEN,
   'fridge': [("const fridgeG = new THREE.Group()", "box(len(102), 2.1, len(68), mats.walnut")],
-  'coffee': [("box(len(52), 2.92, len(66), mats.emerald, wx(374)", "box(len(28), 0.9, len(26), mats.brass, wx(374)")]},
+  'coffee': [("box(len(34), 1.15, len(40), mats.brass, wx(313)", "box(len(26), 0.28, 0.05, mats.blackGlass, wx(313)")]},
   # Called every frame: the "From above" camera replaces the walking camera while it is on
   sub=[("        drawMinimap();\n        renderer.render(scene, camera);", "        above.frame();\n        drawMinimap();\n        renderer.render(scene, camera);")])
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
@@ -140,7 +141,7 @@ __EXTRA__
       })();
 """
 CSS6 = """<style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
-.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
+.spot-btn{padding:7px 9px}.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
 button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 @media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
 <meta name="robots" content="noindex,nofollow">"""

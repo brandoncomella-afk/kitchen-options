@@ -164,7 +164,7 @@
     }
   </style>
 <style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
-.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
+.spot-btn{padding:7px 9px}.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
 button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 @media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
 <meta name="robots" content="noindex,nofollow">
@@ -422,14 +422,17 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(len(90), 0.03, len(50), mats.cognac, 0, 0.02, len(34), garageG, false); // door mat
       root.add(garageG);
 
-      // Bottom wall: laundry in the old pantry, then ovens and espresso bar
-      box(len(251), 0.18, len(83), mats.checker, wx(288.5), -0.09, wz(650), root, false, true);
-      box(len(97), 0.18, len(18), mats.checker, wx(213.5), -0.09, wz(700.5), root, false, true);
+      // Bottom wall: walk-in pantry where today's pantry is, then the ovens
+      box(len(267), 0.18, len(83), mats.checker, wx(296.5), -0.09, wz(650), root, false, true);
+      box(len(161), 0.18, len(18), mats.checker, wx(243.5), -0.09, wz(700.5), root, false, true);
       wallSpan(165, 548, 165, 710, H);
-      wallSpan(165, 710, 262, 710, H);
-      wallSpan(262, 692, 262, 710, H);
-      wallSpan(262, 692, 407, 692, H);
-      wallSpan(407, 625, 407, 692, H);
+      wallSpan(165, 710, 322, 710, H);
+      wallSpan(322, 610, 322, 710, H);
+      wallSpan(165, 610, 196, 610, H);
+      wallSpan(288, 610, 322, 610, H);
+      box(len(92), H - 7, 0.42, mats.wallPlaster, wx(242), (H + 7) / 2, wz(610));
+      wallSpan(322, 692, 422, 692, H);
+      wallSpan(422, 625, 422, 692, H);
 
       // Glass dining room: window bench, table and two chairs
       __n = root.children.length;
@@ -455,7 +458,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       const oldG = new THREE.Group(); oldG.visible = false; root.add(oldG);
       __tag('oldwalls');
       const oldMat = new THREE.MeshBasicMaterial({ color: 0xd9480f, transparent: true, opacity: 0.5, depthWrite: false });
-      for (const [x1, y1, x2, y2] of [[265,173,265,285],[165,285,431,285],[431,173,431,285],[165,285,72,355],[72,355,72,478],[72,478,165,548],[888,177,888,382],[165,610,486,610],[486,528,486,610],[318,610,318,710],[446,181,538,181]]) {
+      for (const [x1, y1, x2, y2] of [[265,173,265,285],[165,285,431,285],[431,173,431,285],[165,285,72,355],[72,355,72,478],[72,478,165,548],[888,177,888,382],[322,610,486,610],[486,528,486,610],[446,181,538,181]]) {
         const m = wallSpan(x1, y1, x2, y2, y1 === 181 ? 6.75 : 8, 0.46, oldMat); m.castShadow = m.receiveShadow = false; oldG.add(m);
       }
 
@@ -658,7 +661,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       // 4. BOTTOM ALCOVE: FLOOR-TO-CEILING ESPRESSO, WINE & BAKEHOUSE WALL
       // Glowing Twin Double Ovens + Wine Tower + Fluted Emerald Integrated Fridge + Marble Espresso Bar
       __n = root.children.length;
-      const ovG = new THREE.Group(); ovG.position.set(wx(305), 0, wz(652)); ovG.rotation.y = Math.PI;
+      const ovG = new THREE.Group(); ovG.position.set(wx(372), 0, wz(652)); ovG.rotation.y = Math.PI;
       box(len(86), 8.6, len(68), mats.walnut, 0, 4.3, 0, ovG);
       box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 5.2, len(34) + 0.01, ovG, false);
       box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 2.8, len(34) + 0.01, ovG, false);
@@ -673,25 +676,43 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       root.add(ovG);
       __tag('ovens');
 
-      // Laundry closet in the old pantry: stacked washer and dryer behind walnut doors
+      // Walk-in pantry: shelves on three walls and a walnut door
       __n = root.children.length;
-      const laundryG = new THREE.Group(); laundryG.position.set(wx(217), 0, wz(618)); laundryG.rotation.y = Math.PI;
-      box(len(90), 1.4, len(66), mats.walnut, 0, 7.9, -len(34), laundryG);
-      for (const s of [-1, 1]) box(len(3), 7.2, len(66), mats.walnut, s * len(43.5), 3.6, -len(34), laundryG);
-      const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.35 });
-      for (const wy of [1.68, 4.93]) {
-        box(len(76), 3.2, len(76), white, 0, wy, -len(44), laundryG);
-        const port = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 28), mats.blackGlass);
-        port.rotation.x = Math.PI / 2; port.position.set(0, wy - 0.1, -len(5)); laundryG.add(port);
+      const pantryG = new THREE.Group(); root.add(pantryG);
+      __tag('pantry');
+      box(len(143), 7.6, 0.04, mats.walnut, wx(243.5), 3.8, wz(701.5), pantryG, false);
+      for (const sy of [1.3, 2.7, 4.1, 5.5, 6.9]) {
+        box(len(143), 0.08, len(28), mats.walnut, wx(243.5), sy, wz(688), pantryG);
+        for (const sx of [186, 301]) box(len(28), 0.08, len(56), mats.walnut, wx(sx), sy, wz(646), pantryG);
+        box(len(140), 0.04, 0.05, mats.warmGlow, wx(243.5), sy - 0.07, wz(675), pantryG, false);
+        for (let i = 0; i < 6; i++) {
+          const m = [mats.terracotta, mats.bread, mats.herb, mats.wineBottle, mats.viola, mats.brass][(i + Math.round(sy * 3)) % 6];
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.62 + (i % 3) * 0.14, 14), m);
+          jar.position.set(wx(190 + i * 21.5), sy + 0.4 + (i % 3) * 0.07, wz(688)); jar.castShadow = true; pantryG.add(jar);
+        }
       }
-      const lauDoors = [-1, 1].map(s => {
-        const d = new THREE.Group(); d.position.set(s * len(45), 0, 0);
-        box(len(44), 7.1, len(4), mats.walnut, -s * len(22.3), 3.6, len(1), d);
-        box(0.08, 2.2, 0.14, mats.brass, -s * len(39), 3.6, len(5), d, false);
-        laundryG.add(d); return d;
-      });
-      root.add(laundryG);
+      const panDoorG = new THREE.Group(); panDoorG.position.set(wx(198), 0, wz(604)); pantryG.add(panDoorG);
+      box(len(88), 6.98, 0.14, mats.walnut, len(44), 3.5, 0, panDoorG);
+      for (const [py, ph] of [[1.7, 2.5], [5.0, 3.1]]) box(len(66), ph, 0.04, mats.emerald, len(44), py, -0.08, panDoorG, false);
+      box(0.07, 0.9, 0.12, mats.brass, len(80), 3.3, -0.14, panDoorG, false);
+
+      // Garage side of the top wall: washer and dryer just inside the garage door
+      __n = root.children.length;
+      const laundryG = new THREE.Group(); root.add(laundryG);
       __tag('laundry');
+      const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.35 });
+      const slab = new THREE.MeshStandardMaterial({ color: 0xb9bbb8, roughness: 0.95 });
+      box(len(674), 0.18, len(480), slab, wx(768), -0.12, wz(-74), laundryG, false, true);
+      box(len(108), 7.1, 0.10, mats.walnut, wx(836), 3.55, wz(165), laundryG, false);
+      box(len(96), 6.75, 0.12, mats.emeraldSolid, wx(836), 3.375, wz(163.5), laundryG, false);
+      box(0.07, 0.5, 0.12, mats.brass, wx(876), 3.2, wz(160), laundryG, false);
+      for (const mxx of [650, 730]) {
+        box(len(76), 3.2, len(82), white, wx(mxx), 1.62, wz(116), laundryG);
+        const port = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 28), mats.blackGlass);
+        port.rotation.x = Math.PI / 2; port.position.set(wx(mxx), 1.5, wz(74)); laundryG.add(port);
+      }
+      box(len(164), 0.14, len(88), mats.walnut, wx(690), 3.32, wz(116), laundryG);
+      box(len(164), 2.2, len(36), mats.emerald, wx(690), 6.2, wz(147), laundryG);
 
       // Fluted Emerald Integrated 36" Fridge
       __n = root.children.length;
@@ -710,22 +731,11 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(len(102), 2.1, len(68), mats.walnut, wx(725), 7.55, wz(214));
       __tag('fridge');
 
-      // Espresso bar beside the ovens, also the landing counter for hot trays, with a lit wine cabinet above
+      // Espresso machine at the glass end of the counter, near the dining table
       __n = root.children.length;
-      box(len(52), 2.92, len(66), mats.emerald, wx(374), 1.46, wz(652));
-      box(len(52), 0.18, len(69), mats.viola, wx(374), 2.99, wz(650.5));
-      box(len(28), 0.9, len(26), mats.brass, wx(374), 3.52, wz(664)); // Sculptural brass espresso machine
+      box(len(34), 1.15, len(40), mats.brass, wx(313), 3.655, wz(208));
+      box(len(26), 0.28, 0.05, mats.blackGlass, wx(313), 3.75, wz(228.6), root, false);
       __tag('coffee');
-      __n = root.children.length;
-      const wineG = new THREE.Group(); wineG.position.set(wx(374), 0, wz(666));
-      box(len(52), 3.4, len(36), mats.walnut, 0, 6.9, 0, wineG);
-      box(len(44), 3.0, 0.05, mats.warmGlow, 0, 6.9, -len(18.6), wineG, false);
-      for (const sy of [5.6, 6.6, 7.6]) {
-        box(len(44), 0.05, 0.16, mats.brass, 0, sy, -len(21), wineG, false);
-        for (const bx of [-0.4, 0, 0.4]) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 10), mats.wineBottle); bt.position.set(bx, sy + 0.33, -len(21.5)); wineG.add(bt); }
-      }
-      root.add(wineG);
-      __tag('tall');
 
       // 5. VAULTED WALNUT SLAT CEILING + GLOWING SKYLIGHT ATRIUM
       const cM = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.24, bevelEnabled: false }), mats.ceilWalnut);
@@ -783,8 +793,9 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         { id: 'mixer',   label: 'Monolith Mixer',  sx: 422, sy: 300, yaw: -2.60 },
         { id: 'garden',  label: 'Glass Dining',    sx: 372, sy: 545, yaw:  0.95 },
         { id: 'garage',  label: 'Garage Door',     sx: 836, sy: 390, yaw:  0.02 },
+        { id: 'laundry', label: 'Garage Laundry',  sx: 745, sy: -130, yaw:  3.20, pitch: -0.26 },
         { id: 'range',   label: 'Hearth Range',    sx: 575, sy: 335, yaw:  0.05 },
-        { id: 'wine',    label: 'Laundry & Ovens', sx: 352, sy: 385, yaw:  2.89 },
+        { id: 'wine',    label: 'Pantry & Ovens', sx: 350, sy: 395, yaw:  2.95 },
         { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 620, yaw:  0.05 },
         { id: 'sink',    label: 'Sink Wall',       sx: 335, sy: 365, yaw: -0.33 }
       ];
@@ -843,7 +854,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
           while (diff < -Math.PI) diff += Math.PI * 2;
           targetYaw = yaw + diff;
         }
-        targetPitch = avatarMode ? -0.18 : -0.05;
+        targetPitch = avatarMode ? -0.18 : (h.pitch || -0.05);
         gliding = true; updateZoneLabel();
       }
       updateZoneLabel();
@@ -851,7 +862,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       function clampPosition(x, z) {
         let sx = Math.max(145, Math.min(1010, toSx(x)));
         let sy = Math.max(sx > 268 && sx < 785 ? 275 : 205, Math.min(680, toSy(z)));
-        if (sx < 425 && sy > 590) sy = 590;
+        if (sx < 440 && sy > 590) sy = 590;
         return [wx(sx), wz(sy)];
       }
 
@@ -976,14 +987,14 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         mctx.clearRect(0, 0, mm.width, mm.height);
         mctx.fillStyle = '#111a18'; mctx.fillRect(0, 0, mm.width, mm.height);
         mctx.beginPath();
-        const fp = [[72,175],[1010,175],[1010,695],[407,695],[407,692],[262,692],[262,710],[165,710],[165,548],[72,548]];
+        const fp = [[72,175],[1010,175],[1010,695],[422,695],[422,692],[322,692],[322,710],[165,710],[165,548],[72,548]];
         mctx.moveTo(mx(fp[0][0]), my(fp[0][1]));
         for (let i = 1; i < fp.length; i++) mctx.lineTo(mx(fp[i][0]), my(fp[i][1]));
         mctx.closePath(); mctx.fillStyle = '#1f332c'; mctx.fill();
         mctx.strokeStyle = 'rgba(224,176,92,0.45)'; mctx.lineWidth = 2; mctx.stroke();
 
         const rct = (x1, y1, x2, y2, col) => { mctx.fillStyle = col; mctx.fillRect(mx(x1), my(y1), mx(x2) - mx(x1), my(y2) - my(y1)); };
-        rct(172, 618, 400, 686, '#5a3d2b'); // Wine/Oven/Fridge wall
+        rct(172, 617, 415, 690, '#5a3d2b'); // Wine/Oven/Fridge wall
         rct(279, 179, 776, 255, '#1c5345'); // Back hearth line
         rct(788, 170, 884, 181, '#e0b05c'); // Garage door
         mctx.fillStyle = '#9b542c'; mctx.beginPath(); mctx.arc(mx(194), my(410), 20, 0, Math.PI * 2); mctx.fill(); // Dining table
@@ -1022,7 +1033,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         ovBotDoorG.rotation.x = doorT * Math.PI * 0.48;
         frLeftDoorG.rotation.y = -doorT * 1.65;
         frRightDoorG.rotation.y = doorT * 1.65;
-        lauDoors[0].rotation.y = -doorT * 1.65; lauDoors[1].rotation.y = doorT * 1.65;
+        panDoorG.rotation.y = doorT * 1.6;
         dw1DoorG.rotation.x = doorT * Math.PI * 0.47;
         dw2DoorG.rotation.x = doorT * Math.PI * 0.47;
 
