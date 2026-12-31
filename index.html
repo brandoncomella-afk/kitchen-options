@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kitchen remodel options</title>
+<style>
+:root{--ink:#1b252d;--soft:#55626c;--line:#d3dade;--navy:#263849;--teal:#0f766e;--flag:#b43a0c;--pale:#eef2f3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 370px;font:15px/1.45 Arial,Helvetica,sans-serif;color:var(--ink);background:#fff}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #d97706;outline-offset:2px}
+nav{grid-column:1/-1;display:flex;align-items:stretch;background:var(--navy);color:#fff}
+nav h1{font-size:16px;margin:0;padding:0 20px;align-self:center;white-space:nowrap}
+#tabs{display:flex;flex:1;min-width:0;overflow-x:auto}
+#tabs button{border:0;background:none;padding:14px 18px;white-space:nowrap;border-bottom:4px solid transparent;color:#d5dde3}
+#tabs button:hover{color:#fff}
+#tabs button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700;border-color:var(--teal)}
+.step{border:0;background:#1a2937;color:#fff;padding:0 18px;min-height:50px;white-space:nowrap}.step:hover{background:#0f1b26}
+main{position:relative;background:#dfe6ee;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#wait{position:absolute;inset:0;display:grid;place-content:center;color:var(--soft);padding:24px;text-align:center}
+aside{overflow-y:auto;padding:20px 22px 32px;border-left:1px solid var(--line)}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px}
+h3{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 8px}
+dl{margin:14px 0 0;display:grid;grid-template-columns:104px minmax(0,1fr)}
+dt,dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}dt{color:var(--soft)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.head button{border:0;background:none;color:var(--teal);text-decoration:underline;padding:6px 0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;border-top:1px solid var(--line);cursor:pointer}
+.sw small{display:block;color:var(--soft);font-size:13px}
+.sw input{appearance:none;flex:none;width:42px;height:24px;margin:0;border-radius:12px;background:#8a969e;position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--teal)}.sw input:checked::after{left:21px}
+.sw.off{color:#7a868e;cursor:default}.sw.off input{opacity:.35;cursor:default}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+.check{background:#fdf1ea;border-top:3px solid var(--flag);padding:14px 16px;margin-top:24px}.check h3{margin-top:0}
+@media(max-width:820px){
+ html,body{height:auto}body{display:block}
+ nav{flex-wrap:wrap}nav h1{flex:1;padding:12px 14px}#tabs{order:3;flex:0 0 100%}#tabs button{padding:13px 0;flex:1 0 auto;font-size:14px}
+ .step span{display:none}.step{min-width:52px;font-size:20px}
+ main{height:56vh;height:56svh;position:sticky;top:0;z-index:2}aside{border:0;padding:18px 16px 40px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Kitchen options">
+  <h1>Kitchen remodel options</h1>
+  <div id="tabs"></div>
+  <button class="step" id="prev" type="button" aria-label="Previous option">&#8592;<span> Previous</span></button>
+  <button class="step" id="next" type="button" aria-label="Next option"><span>Next </span>&#8594;</button>
+</nav>
+<main><div id="wait">Loading the 3D model…</div><iframe id="view" title="3D kitchen model"></iframe></main>
+<aside>
+  <div id="about" aria-live="polite"></div>
+  <div class="head"><h3>Show or hide</h3><button id="reset" type="button">Reset switches</button></div>
+  <div id="feats"></div>
+  <h3>View</h3>
+  <div id="views"></div>
+  <div class="check"><h3>Check before pricing</h3><ul id="checks"></ul></div>
+</aside>
+<script>
+// [key, label, on by default]. A key missing from an option's list is not offered there.
+const FEATS = {
+  dims: ['Dimensions', true], triangle: ['Work triangle', false], column: ['Existing column', false],
+  demo: ['Pantry and desk walls', true], base: ['Back and right-wall counters', true], pen: ['Peninsula', true], island: ['Island', true],
+  uppers: ['Upper cabinets and shelves', true], tall: ['Pantry-wall cabinets', true], desk: ['Built-in desk', true],
+  fridge: ['Fridge', true], ovens: ['Double wall ovens', true], cooktop: ['Cooktop and hood', true], sink: ['Sink', true], dw: ['Dishwashers', true],
+  lift: ['Mixer lift cabinet', true], mixerUp: ['Raise the mixer', false], cart: ['Baking cart', true], stools: ['Stools', true]
+};
+const VIEWS = { ceiling: ['Ceiling', false], evening: ['Evening lighting', false] };
+const COLUMN_NOTE = 'Is the column load-bearing? Unknown. This option assumes it comes out, and the peninsula overlaps where it stands. Turn on “Existing column” to see it.';
+const DESK_NOTE = 'What is behind the pantry and desk walls? Part of the new appliance wall sits there, and the space behind the desk has not been checked.';
+const OPTIONS = [
+  { id: 'existing', tab: 'Existing', name: 'Existing kitchen', text: 'The room as it is today, for comparison.',
+    facts: [['Sink', 'Diagonal peninsula'], ['Range', 'Right wall, microwave above'], ['Fridge', 'Back wall'], ['Peninsula', '7′ 11″, at 45°'], ['Entry', '5′ 1″ wide']],
+    feats: 'dims column demo base pen island uppers desk fridge cooktop sink dw stools', needs: { sink: 'pen', dw: 'pen' },
+    labels: { cooktop: 'Range and microwave', dw: 'Dishwasher', stools: 'Plants and trash can', column: ['Existing column', true] },
+    checks: ['Is the column load-bearing? Unknown. Options 1 to 4 all remove it.', 'What is behind the pantry and desk walls? Options 1 to 4 replace them with an appliance wall.'] },
+  { id: 'option1', tab: 'Option 1', name: 'Option 1: baker’s studio', text: 'Sage and walnut. Cooktop hidden under the peninsula top, with a pastry bench in the bay window.',
+    facts: [['Sink', 'Back wall'], ['Cooktop', 'Induction under the peninsula top'], ['Fridge', 'Back wall'], ['Ovens', 'Pantry wall, with coffee and sheet-pan towers'], ['Peninsula', '9′ 1″ × 3′ 1″'], ['Work aisle', '60″'], ['Tightest gap', '25″, bench to pantry wall']],
+    feats: 'dims column base pen uppers tall fridge ovens cooktop sink dw lift mixerUp cart stools', needs: { sink: 'base', dw: 'base', cooktop: 'pen', mixerUp: 'lift', stools: 'pen' },
+    labels: { cooktop: ['Hidden cooktop', true], cart: 'Bay window bench', tall: 'Coffee and sheet-pan towers' }, hints: { lift: 'Mixer Lift', mixerUp: 'Mixer Lift' },
+    checks: [COLUMN_NOTE, DESK_NOTE, 'No hood is shown. The cooktop needs a ventilation plan, and a countertop its maker approves.', 'Bench to pantry wall is only 25″ at the corner.', 'Stool overhang is about 6″.'] },
+  { id: 'option2', tab: 'Option 2', name: 'Option 2: peninsula', text: 'Navy and white oak. Cooktop on the back wall, sink on the right, fridge and ovens on the pantry wall.',
+    facts: [['Sink', 'Right wall'], ['Cooktop', '36″ on the back wall, with hood'], ['Fridge', 'Pantry wall'], ['Ovens', 'Pantry wall'], ['Peninsula', '9′ 6″ × 3′ 1″'], ['Work aisle', '60″'], ['Tightest gap', '36½″, peninsula to entry wall']],
+    feats: 'dims column base pen uppers tall fridge ovens cooktop sink dw lift mixerUp cart stools', needs: { sink: 'base', dw: 'base', cooktop: 'base', mixerUp: 'lift', stools: 'pen' }, labels: {}, hints: { fridge: 'Fridge & Ovens' },
+    checks: [COLUMN_NOTE, DESK_NOTE, 'Can the right-hand wall end about 12″ sooner than it does today?', 'Hood duct route is not worked out.', 'Stool overhang is about 6″.'] },
+  { id: 'option3', tab: 'Option 3', name: 'Option 3: side-by-side ovens', text: 'Charcoal and oak. Two wall ovens next to each other at waist height, beside the fridge.',
+    facts: [['Sink', 'Back wall'], ['Cooktop', '36″ on the back wall, with hood'], ['Fridge', 'Pantry wall'], ['Ovens', 'Pantry wall, side by side'], ['Peninsula', '9′ 6″ × 3′ 1″'], ['Work aisle', '60″'], ['Tightest gap', '36½″, peninsula to entry wall']],
+    feats: 'dims column base pen uppers tall fridge ovens cooktop sink dw lift mixerUp cart stools', needs: { sink: 'base', dw: 'base', cooktop: 'base', mixerUp: 'lift', stools: 'pen' },
+    labels: { ovens: 'Two wall ovens', tall: 'Cabinet above the fridge' }, hints: { fridge: 'Side-by-Side Ovens' },
+    checks: [COLUMN_NOTE, DESK_NOTE, 'Hood duct route is not worked out.', 'Stool overhang is about 6″.'] },
+  { id: 'option4', tab: 'Option 4', name: 'Option 4: guideline layout', text: 'Option 2 reworked around NKBA kitchen planning guidelines. Fridge, cooktop and sink are close together.',
+    facts: [['Sink', 'Peninsula'], ['Cooktop', '30″ on the back wall, with hood'], ['Fridge', 'Back wall, 24″-deep built-in'], ['Ovens', 'Pantry wall, with a landing counter'], ['Peninsula', '9′ 0″ × 3′ 4″'], ['Work aisle', '48″'], ['Tightest walkway', '48″, peninsula to entry wall']],
+    feats: 'dims triangle column base pen uppers tall fridge ovens cooktop sink dw lift mixerUp cart stools', needs: { sink: 'pen', dw: 'pen', cooktop: 'base', mixerUp: 'lift', stools: 'pen' },
+    labels: { triangle: 'Work triangle (replaces dimensions)' },
+    checks: [COLUMN_NOTE, DESK_NOTE, 'Can the right-hand wall end about 12″ sooner than it does today?', 'The 15″ stool overhang needs support.', 'Sink and dishwasher lines move to the peninsula. Hood duct route is not worked out.'] }
+];
+const $ = id => document.getElementById(id), frame = $('view');
+const chosen = {}; // only switches the visitor has touched; shared by every option
+let at = 2, cam = null, loaded = false;
+
+const def = (o, k) => { const l = o.labels[k], f = FEATS[k] || VIEWS[k]; return Array.isArray(l) ? l : [l || f[0], f[1]]; };
+const val = (o, k) => k in chosen ? chosen[k] : def(o, k)[1];
+const keys = o => o.feats.split(' ');
+function state(o) {
+  const s = {};
+  for (const k of [...keys(o), ...Object.keys(VIEWS)]) s[k] = val(o, k);
+  for (const [k, need] of Object.entries(o.needs)) if (!s[need]) s[k] = false;
+  return s;
+}
+function send() { if (loaded) frame.contentWindow.postMessage({ state: state(OPTIONS[at]) }, '*'); }
+function remember() {
+  const o = OPTIONS[at], q = new URLSearchParams({ show: o.id });
+  const on = Object.keys(chosen).filter(k => chosen[k]), off = Object.keys(chosen).filter(k => !chosen[k]);
+  if (on.length) q.set('on', on.join('.')); if (off.length) q.set('off', off.join('.'));
+  history.replaceState(null, '', '#' + q);
+}
+function switches(box, o, list) {
+  box.replaceChildren(...list.map(k => {
+    const need = o.needs[k], blocked = need && !val(o, need), row = document.createElement('label'), text = document.createElement('span'), i = document.createElement('input');
+    row.className = 'sw' + (blocked ? ' off' : ''); text.textContent = def(o, k)[0];
+    const hint = blocked ? 'Turn on “' + def(o, need)[0] + '” first' : o.hints && o.hints[k] ? 'Best seen from the “' + o.hints[k] + '” view' : '';
+    if (hint) { const n = document.createElement('small'); n.textContent = hint; text.append(n); }
+    i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.dataset.k = k; i.checked = !blocked && val(o, k); i.disabled = !!blocked;
+    i.onchange = () => { if (i.checked === def(o, k)[1]) delete chosen[k]; else chosen[k] = i.checked; draw(); send(); box.querySelector(`[data-k=${k}]`).focus({ preventScroll: true }); };
+    row.append(text, i); return row;
+  }));
+}
+function draw() {
+  const o = OPTIONS[at];
+  $('tabs').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === at));
+  switches($('feats'), o, keys(o)); switches($('views'), o, Object.keys(VIEWS));
+  remember();
+}
+function about() {
+  const o = OPTIONS[at], h = document.createElement('h2'), p = document.createElement('p'), dl = document.createElement('dl');
+  h.textContent = o.name; p.textContent = o.text;
+  for (const [a, b] of o.facts) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; dl.append(t, d); }
+  $('about').replaceChildren(h, p, dl);
+  $('checks').replaceChildren(...['All sizes come from 3D models, not site measurements. Please field-measure.', ...o.checks].map(c => { const li = document.createElement('li'); li.textContent = c; return li; }));
+}
+let askId = 0;
+function askCam() { // keep the same viewpoint when changing options
+  return new Promise(done => {
+    if (!loaded) return done();
+    const id = ++askId, stop = () => { removeEventListener('message', got); clearTimeout(t); done(); };
+    const got = e => { if (e.source === frame.contentWindow && e.data && e.data.cam && e.data.id === id) { cam = e.data.cam; stop(); } };
+    const t = setTimeout(stop, 400); addEventListener('message', got);
+    frame.contentWindow.postMessage({ ask: 'cam', id }, '*');
+  });
+}
+let slow;
+async function show(n) {
+  at = (n + OPTIONS.length) % OPTIONS.length; const mine = at;
+  about(); draw();
+  await askCam(); if (mine !== at) return;
+  loaded = false; frame.style.visibility = 'hidden'; $('wait').textContent = 'Loading the 3D model…';
+  clearTimeout(slow); slow = setTimeout(() => { if (!loaded) $('wait').textContent = 'The 3D model has not loaded. Check your connection, or try another browser.'; }, 12000);
+  frame.contentWindow.location.replace('models/' + OPTIONS[at].id + '.html');
+  const tab = $('tabs').children[at]; $('tabs').scrollLeft = tab.offsetLeft - $('tabs').offsetLeft - 40;
+}
+addEventListener('message', e => {
+  if (e.source !== frame.contentWindow || !e.data || !e.data.ready) return;
+  loaded = true; send(); if (cam) frame.contentWindow.postMessage({ cam }, '*');
+  frame.style.visibility = '';
+});
+OPTIONS.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.tab; b.onclick = () => { if (i !== at) show(i); }; $('tabs').append(b); });
+$('prev').onclick = () => show(at - 1); $('next').onclick = () => show(at + 1);
+$('reset').onclick = () => { for (const k in chosen) delete chosen[k]; draw(); send(); };
+const q = new URLSearchParams(location.hash.slice(1)), start = OPTIONS.findIndex(o => o.id === q.get('show'));
+for (const [name, v] of [['on', true], ['off', false]]) for (const k of (q.get(name) || '').split('.')) if (k in FEATS || k in VIEWS) chosen[k] = v;
+show(start < 0 ? 1 : start);
+</script>
+</body>
+</html>

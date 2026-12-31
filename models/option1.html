@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Option 1 — Baker's Studio 3D Model</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root { --bg:#0f1115; --panel:rgba(20,22,28,0.82); --border:rgba(255,255,255,0.14); --text:#f3f4f6; --muted:#9ca3af; --accent:#c25e2c; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--text); }
+    #canvas-container { position:fixed; inset:0; width:100%; height:100%; cursor:grab; touch-action:none; }
+    #canvas-container:active { cursor:grabbing; }
+    .hud-title { position:fixed; top:16px; left:16px; z-index:20; padding:10px 14px; background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--border); border-radius:14px; pointer-events:none; max-width:290px; }
+    .hud-title h1 { font-size:14px; font-weight:650; }
+    .hud-title p { font-size:11.5px; color:var(--muted); margin-top:3px; }
+    .hud-right { position:fixed; top:16px; right:16px; z-index:30; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+    .btn { padding:9px 13px; background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; }
+    .btn:hover { background:rgba(36,40,50,0.94); }
+    .btn-accent { background:var(--accent); border-color:rgba(255,255,255,0.2); }
+    .btn-accent:hover { background:#d46b36; }
+    .panel { width:246px; padding:14px; background:var(--panel); backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:14px; display:flex; flex-direction:column; gap:11px; box-shadow:0 18px 40px rgba(0,0,0,0.4); }
+    .panel.hidden { display:none; }
+    .sec { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:5px; }
+    .toggle-row { display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:3px 0; cursor:pointer; user-select:none; }
+    .toggle-row input { display:none; }
+    .switch { position:relative; width:34px; height:19px; background:rgba(255,255,255,0.16); border-radius:999px; transition:background .18s; }
+    .switch::after { content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; background:#fff; border-radius:50%; transition:transform .18s; }
+    .toggle-row input:checked + .switch { background:var(--accent); }
+    .toggle-row input:checked + .switch::after { transform:translateX(15px); }
+    .seg { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:rgba(255,255,255,0.06); padding:3px; border-radius:10px; }
+    .seg button { border:0; background:transparent; color:var(--muted); font-size:11.5px; font-weight:500; padding:6px 8px; border-radius:7px; cursor:pointer; }
+    .seg button.active { background:var(--accent); color:#fff; }
+    .preset-bar { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:25; display:flex; gap:4px; padding:5px; background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--border); border-radius:999px; max-width:calc(100vw - 24px); overflow-x:auto; }
+    .preset-btn { border:0; background:transparent; color:#e5e7eb; font-size:12px; font-weight:500; padding:7px 13px; border-radius:999px; white-space:nowrap; cursor:pointer; }
+    .preset-btn:hover { background:rgba(255,255,255,0.1); }
+    .preset-btn.active { background:var(--accent); color:#fff; }
+    .hint { position:fixed; bottom:66px; left:50%; transform:translateX(-50%); z-index:15; font-size:11px; color:rgba(255,255,255,0.72); background:rgba(15,17,21,0.52); padding:4px 10px; border-radius:999px; pointer-events:none; white-space:nowrap; }
+    @media (max-width:640px) { .hud-title p, .hint { display:none; } }
+  </style>
+<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
+@media(max-width:640px){.measure-label{font-size:10px!important;padding:2px 6px!important}}
+.zoom{position:fixed;right:12px;top:12px;z-index:30;display:grid;gap:6px}.zoom button{width:42px;height:42px;border:0;border-radius:8px;background:rgba(20,22,28,.82);color:#fff;font:600 22px/1 Arial,sans-serif;cursor:pointer}
+.preset-btn:focus-visible,.zoom button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}</style>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="hud-title">
+    <h1>Option 1: Baker's Studio (3D)</h1>
+    <p>Wide-open flush remodel · 52" left highway · recessed appliance wall · 9' hidden-induction peninsula</p>
+  </div>
+  <div class="hud-right">
+    <button id="toggle-mixer-btn" class="btn btn-accent" type="button">Pop Mixer Up</button>
+    <button id="toggle-cooktop-btn" class="btn" type="button">Induction: Off (Hidden)</button>
+    <button id="toggle-dims-btn" class="btn" type="button">Show Dimensions</button>
+    <button id="toggle-panel-btn" class="btn" type="button">Controls</button>
+    <div id="controls-panel" class="panel hidden">
+      <div>
+        <div class="sec">Lighting</div>
+        <div class="seg">
+          <button id="light-morning" class="active" type="button">Morning Sun</button>
+          <button id="light-evening" type="button">Evening Warm</button>
+        </div>
+      </div>
+      <div>
+        <div class="sec">Visibility</div>
+        <label class="toggle-row"><span>Ceiling Cutaway</span><input id="chk-ceiling" type="checkbox" /><span class="switch"></span></label>
+        <label class="toggle-row"><span>Bar Stools &amp; Props</span><input id="chk-props" type="checkbox" checked /><span class="switch"></span></label>
+      </div>
+      <button id="export-obj-btn" class="btn" type="button" style="width:100%">Download .OBJ Mesh</button>
+    </div>
+  </div>
+  <div class="hint">Drag to orbit · Right-drag or Shift-drag to pan · Scroll to zoom</div>
+  <div class="preset-bar">
+    <button class="preset-btn active" data-preset="overview" type="button">Overview</button>
+    <button class="preset-btn" data-preset="bake" type="button">Baking Studio</button>
+    <button class="preset-btn" data-preset="mixer" type="button">Mixer Lift</button>
+    <button class="preset-btn" data-preset="hot" type="button">Sink &amp; Island</button>
+    <button class="preset-btn" data-preset="plan" type="button">Top Plan</button>
+  </div>
+
+  <script>
+    (function () {
+      const S = 1 / 34, OX = 505, OY = 400;
+      const wx = sx => (sx - OX) * S, wz = sy => (sy - OY) * S, len = px => px * S;
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdfe6ee);
+      scene.fog = new THREE.Fog(0xdfe6ee, 44, 96);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 180);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06;
+      container.appendChild(renderer.domElement);
+
+      function makeTileTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#8b7e6d'; x.fillRect(0, 0, 512, 512);
+        const cells = 4, sz = 128, g = 4;
+        for (let r = 0; r < cells; r++) for (let col = 0; col < cells; col++) {
+          const t = 200 + Math.floor(Math.sin(r * 7.3 + col * 11.7) * 7);
+          x.fillStyle = `rgb(${t + 12},${t - 2},${t - 20})`;
+          x.fillRect(col * sz + g / 2, r * sz + g / 2, sz - g, sz - g);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(0.23, 0.23); return tex;
+      }
+      function makeWoodTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#c8b8a2'; x.fillRect(0, 0, 512, 512);
+        for (let r = 0; r < 8; r++) {
+          const b = 194 + ((r * 13) % 14) - 7;
+          x.fillStyle = `rgb(${b + 12},${b + 2},${b - 16})`; x.fillRect(0, r * 64 + 1, 512, 62);
+          x.fillStyle = 'rgba(105,88,68,0.22)'; x.fillRect((r * 193 + 80) % 480, r * 64, 2, 64);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 3); return tex;
+      }
+      function makeMarbleTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#f2f4f6'; x.fillRect(0, 0, 512, 512);
+        x.strokeStyle = 'rgba(148,163,184,0.38)'; x.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          x.beginPath(); x.moveTo(0, i * 68); x.bezierCurveTo(160, i * 68 + 30, 320, i * 68 - 25, 512, i * 68 + 18); x.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); return tex;
+      }
+      function makeGraniteTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#1b201c'; x.fillRect(0, 0, 512, 512);
+        let s = 42; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+        for (let i = 0; i < 3600; i++) {
+          x.fillStyle = ['#2a332a','#111612','#4c5243','#6e644e','#0d100e'][Math.floor(rnd() * 5)];
+          x.fillRect(rnd() * 512, rnd() * 512, 2 + rnd() * 4, 2 + rnd() * 4);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); return tex;
+      }
+
+      const mats = {
+        tile: new THREE.MeshStandardMaterial({ map: makeTileTex(), roughness: 0.42 }),
+        woodFloor: new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.52 }),
+        wall: new THREE.MeshStandardMaterial({ color: 0xe8e7e2, roughness: 0.92 }),
+        wallSide: new THREE.MeshStandardMaterial({ color: 0xddddd7, roughness: 0.92 }),
+        ceiling: new THREE.MeshStandardMaterial({ color: 0xf4f4f1, roughness: 0.94 }),
+        trim: new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: 0.52 }),
+        cabWalnut: new THREE.MeshStandardMaterial({ color: 0x6f4e37, roughness: 0.45 }),
+        cabSage: new THREE.MeshStandardMaterial({ color: 0x4f6457, roughness: 0.48 }),
+        cabDark: new THREE.MeshStandardMaterial({ color: 0x2f3b35, roughness: 0.46 }),
+        marble: new THREE.MeshStandardMaterial({ map: makeMarbleTex(), roughness: 0.16, metalness: 0.06 }),
+        granite: new THREE.MeshStandardMaterial({ map: makeGraniteTex(), roughness: 0.16, metalness: 0.18 }),
+        stainless: new THREE.MeshStandardMaterial({ color: 0xc9cfd6, roughness: 0.24, metalness: 0.85 }),
+        blackGlass: new THREE.MeshStandardMaterial({ color: 0x11151a, roughness: 0.1, metalness: 0.65 }),
+        brass: new THREE.MeshStandardMaterial({ color: 0xc9a050, roughness: 0.3, metalness: 0.82 }),
+        mixerRed: new THREE.MeshStandardMaterial({ color: 0xb9382c, roughness: 0.22, metalness: 0.38 }),
+        windowGlass: new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.34, roughness: 0.05 }),
+        amberGlow: new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
+        bronze: new THREE.MeshStandardMaterial({ color: 0x45352b, roughness: 0.4, metalness: 0.7 }),
+        frosted: new THREE.MeshStandardMaterial({ color: 0xfff8ea, emissive: 0xffd292, emissiveIntensity: 0.38, transparent: true, opacity: 0.92 }),
+        washer: new THREE.MeshStandardMaterial({ color: 0x555b62, roughness: 0.35, metalness: 0.4 }),
+        grass: new THREE.MeshStandardMaterial({ color: 0x9aa07a, roughness: 0.98 }),
+        extHouse: new THREE.MeshStandardMaterial({ color: 0xcbc8be, roughness: 0.9 })
+      };
+
+      const root = new THREE.Group(); scene.add(root);
+      const FEAT = {}; let __n = 0; const __tag = f => (FEAT[f] = FEAT[f] || []).push(...root.children.slice(__n));
+      const ceilG = new THREE.Group(); scene.add(ceilG); ceilG.visible = false;
+      const propsG = new THREE.Group(); scene.add(propsG);
+
+      function box(w, h, d, m, x, y, z, p = root, cast = true, recv = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = recv; p.add(mesh); return mesh;
+      }
+      function wallSpan(x1, y1, x2, y2, h, t = 0.42, m = mats.wall) {
+        const dx = wx(x2) - wx(x1), dz = wz(y2) - wz(y1), L = Math.hypot(dx, dz);
+        const mesh = box(L + t * 0.5, h, t, m, (wx(x1) + wx(x2)) / 2, h / 2, (wz(y1) + wz(y2)) / 2);
+        mesh.rotation.y = -Math.atan2(dz, dx); return mesh;
+      }
+      function windowSpan(x1, y1, x2, y2, h, winH, winBot, cols, rows) {
+        const dx = wx(x2) - wx(x1), dz = wz(y2) - wz(y1), L = Math.hypot(dx, dz);
+        const g = new THREE.Group(); g.position.set((wx(x1) + wx(x2)) / 2, 0, (wz(y1) + wz(y2)) / 2); g.rotation.y = -Math.atan2(dz, dx);
+        const wW = Math.max(0.8, L - 0.6);
+        box(L + 0.14, winBot, 0.42, mats.wall, 0, winBot / 2, 0, g);
+        box(L + 0.14, h - winBot - winH, 0.42, mats.wall, 0, winBot + winH + (h - winBot - winH) / 2, 0, g);
+        const sW = (L - wW) / 2 + 0.08;
+        box(sW, winH, 0.42, mats.wall, -(wW + sW) / 2, winBot + winH / 2, 0, g);
+        box(sW, winH, 0.42, mats.wall, (wW + sW) / 2, winBot + winH / 2, 0, g);
+        const gl = new THREE.Mesh(new THREE.PlaneGeometry(wW, winH), mats.windowGlass); gl.position.set(0, winBot + winH / 2, 0); g.add(gl);
+        for (let c = 1; c < cols; c++) box(0.055, winH, 0.08, mats.trim, -wW / 2 + (c / cols) * wW, winBot + winH / 2, 0.05, g);
+        for (let r = 1; r < rows; r++) box(wW, 0.06, 0.08, mats.trim, 0, winBot + (r / rows) * winH, 0.05, g);
+        box(wW + 0.3, 0.12, 0.56, mats.trim, 0, winBot - 0.03, 0, g);
+        root.add(g);
+      }
+      function door(w, h, x, y, z, ry = 0, hingeLeft = true) {
+        const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
+        box(w + 0.4, h + 0.2, 0.16, mats.trim, 0, 0.08, -0.02, g, false);
+        box(w, h, 0.12, mats.trim, 0, 0, 0.02, g);
+        const kn = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), mats.stainless);
+        kn.position.set(hingeLeft ? w / 2 - 0.24 : -w / 2 + 0.24, -0.3, 0.12); g.add(kn);
+        root.add(g);
+      }
+
+      // 1. FLOORS & SHELL
+      const H = 10.5;
+      const pts = [[165,285],[265,285],[265,175],[885,175],[885,365],[610,610],[165,610],[165,548],[72,478],[72,355]];
+      const fShape = new THREE.Shape(); fShape.moveTo(wx(pts[0][0]), -wz(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) fShape.lineTo(wx(pts[i][0]), -wz(pts[i][1]));
+      fShape.closePath();
+      const tileMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.18, bevelEnabled: false }), mats.tile);
+      tileMesh.rotation.x = -Math.PI / 2; tileMesh.position.y = -0.18; tileMesh.receiveShadow = true; root.add(tileMesh);
+      box(len(510), 0.18, len(130), mats.woodFloor, wx(738), -0.1, wz(672), root, false, true);
+      box(len(115), 0.18, len(440), mats.woodFloor, wx(938), -0.1, wz(390), root, false, true);
+      const oakTri = new THREE.Shape(); oakTri.moveTo(wx(610), -wz(610)); oakTri.lineTo(wx(885), -wz(365)); oakTri.lineTo(wx(885), -wz(610)); oakTri.closePath();
+      const triM = new THREE.Mesh(new THREE.ExtrudeGeometry(oakTri, { depth: 0.18, bevelEnabled: false }), mats.woodFloor);
+      triM.rotation.x = -Math.PI / 2; triM.position.y = -0.19; triM.receiveShadow = true; root.add(triM);
+      box(len(125), 0.05, 0.26, mats.woodFloor, wx(548), 0.025, wz(606), root, false);
+      const yard = new THREE.Mesh(new THREE.PlaneGeometry(18, 30), mats.grass); yard.rotation.x = -Math.PI / 2; yard.position.set(wx(-200), -0.35, wz(416)); scene.add(yard);
+      box(0.5, 11, 22, mats.extHouse, wx(-340), 5.2, wz(416), scene, false, false);
+
+      // Walls
+      wallSpan(258, 173, 892, 173, H);
+      wallSpan(888, 173, 888, 382, H, 0.44, mats.wallSide);
+      // Enclosed Laundry Room
+      wallSpan(265, 173, 265, 285, H);
+      wallSpan(165, 285, 431, 285, H);
+      wallSpan(431, 173, 431, 185, H);
+      wallSpan(431, 259, 431, 285, H);
+      door(len(76), 6.75, wx(429), 3.375, wz(222), Math.PI / 2, false);
+      box(len(64), 3.1, len(48), mats.washer, wx(311), 1.55, wz(212), propsG);
+      door(len(92), 6.75, wx(492), 3.375, wz(181), 0, true);
+      // Symmetrical Trapezoid Bay Windows (8' 6" ceiling)
+      windowSpan(165, 285, 72, 355, 8.5, 4.9, 2.1, 2, 4);
+      windowSpan(72, 355, 72, 478, 8.5, 4.9, 2.1, 4, 4);
+      windowSpan(72, 478, 165, 548, 8.5, 4.9, 2.1, 2, 4);
+      // Recessed Bottom Appliance Wall Alcove (sx: 165..486, sy: 610..692) — pantry walls removed!
+      box(len(324), 0.18, len(86), mats.tile, wx(325), -0.09, wz(652), root, false, true);
+      wallSpan(165, 548, 165, 692, H);
+      wallSpan(165, 692, 486, 692, H);
+      wallSpan(486, 610, 486, 692, H);
+      // White column removed
+
+      // 2. RECESSED FLUSH APPLIANCE WALL (5' 3" laundry wall is now 100% OPEN & BRIGHT!)
+      //    Light walnut floating shelf on open 5' 3" wall for airy warmth
+      __n = root.children.length;
+      box(len(185), 0.12, len(16), mats.cabWalnut, wx(300), 5.3, wz(294));
+      __tag('uppers');
+      //    30" Built-in Double Wall Ovens (recessed flush at sy=610 inside alcove!)
+      __n = root.children.length;
+      const ovG = new THREE.Group(); ovG.position.set(wx(286), 0, wz(646)); ovG.rotation.y = Math.PI;
+      box(len(86), 8.2, len(72), mats.cabSage, 0, 4.1, 0, ovG);
+      box(len(74), 2.1, 0.12, mats.stainless, 0, 5.2, len(36) + 0.04, ovG);
+      box(len(64), 1.4, 0.08, mats.blackGlass, 0, 5.05, len(36) + 0.09, ovG, false);
+      box(len(60), 0.08, 0.16, mats.brass, 0, 5.88, len(36) + 0.15, ovG);
+      box(len(74), 2.1, 0.12, mats.stainless, 0, 2.8, len(36) + 0.04, ovG);
+      box(len(64), 1.4, 0.08, mats.blackGlass, 0, 2.65, len(36) + 0.09, ovG, false);
+      box(len(60), 0.08, 0.16, mats.brass, 0, 3.48, len(36) + 0.15, ovG);
+      root.add(ovG);
+      __tag('ovens');
+
+      //    24" Tall Sheet-Pan / Cooling-Rack Tower (left of double ovens, flush at sy=610!)
+      __n = root.children.length;
+      const panG = new THREE.Group(); panG.position.set(wx(206), 0, wz(646)); panG.rotation.y = Math.PI;
+      box(len(68), 8.2, len(72), mats.cabWalnut, 0, 4.1, 0, panG);
+      for (let i = -2; i <= 2; i++) box(0.06, 3.6, len(58), mats.stainless, i * 0.32, 3.4, 0.08, panG, false);
+      root.add(panG);
+      __tag('tall');
+
+      // 3. SYMMETRICAL BAY WINDOW 34" DROPPED MARBLE PASTRY BENCH + PROOFING DRAWER
+      __n = root.children.length;
+      const pShape = new THREE.Shape();
+      const bPts = [[168,295],[82,360],[82,473],[168,538],[202,494],[148,452],[148,381],[202,339]];
+      pShape.moveTo(wx(bPts[0][0]), -wz(bPts[0][1]));
+      for (let i = 1; i < bPts.length; i++) pShape.lineTo(wx(bPts[i][0]), -wz(bPts[i][1]));
+      pShape.closePath();
+      const benchBase = new THREE.Mesh(new THREE.ExtrudeGeometry(pShape, { depth: 2.7, bevelEnabled: false }), mats.cabSage);
+      benchBase.rotation.x = -Math.PI / 2; benchBase.position.y = 0; benchBase.castShadow = true; benchBase.receiveShadow = true; root.add(benchBase);
+      const benchTop = new THREE.Mesh(new THREE.ExtrudeGeometry(pShape, { depth: 0.14, bevelEnabled: false }), mats.marble);
+      benchTop.rotation.x = -Math.PI / 2; benchTop.position.y = 2.7; benchTop.receiveShadow = true; root.add(benchTop);
+      // Proofing drawer front indicator
+      box(0.08, 0.72, len(44), mats.stainless, wx(149), 2.1, wz(416));
+      __tag('cart');
+
+      // 4. RECESSED POP-UP MIXER LIFT + 24" STAINLESS MIELE COFFEE TOWER (flush at sy=610!)
+      __n = root.children.length;
+      box(len(68), 2.92, len(68), mats.cabSage, wx(446), 1.46, wz(646));
+      box(len(68), 0.14, len(14), mats.marble, wx(446), 2.99, wz(674));
+      __tag('lift');
+
+      // 24" Floor-to-ceiling Stainless Miele Built-In Coffee System + Matching Warming Drawer
+      __n = root.children.length;
+      const mieleG = new THREE.Group(); mieleG.position.set(wx(372), 0, wz(646)); mieleG.rotation.y = Math.PI;
+      box(len(76), 8.2, len(68), mats.cabSage, 0, 4.1, 0, mieleG);
+      // Stainless built-in coffee machine faceplate
+      box(len(68), 1.52, 0.08, mats.stainless, 0, 4.72, len(34) + 0.02, mieleG);
+      // Top control fascia dark glass + crisp display bar
+      box(len(46), 0.28, 0.06, mats.blackGlass, 0, 5.22, len(34) + 0.05, mieleG, false);
+      box(len(18), 0.12, 0.04, mats.trim, 0, 5.22, len(34) + 0.08, mieleG, false);
+      // Horizontal seam divider
+      box(len(66), 0.025, 0.06, mats.blackGlass, 0, 5.02, len(34) + 0.06, mieleG, false);
+      // Recessed brewing alcove + overhead warm light strip
+      box(len(52), 0.72, 0.24, mats.blackGlass, 0, 4.55, len(34) - 0.04, mieleG, false);
+      box(len(44), 0.03, 0.08, mats.frosted, 0, 4.90, len(34) + 0.04, mieleG, false);
+      // Stainless spout, milk flask (left) & thermal carafe/latte cup (center)
+      box(len(12), 0.18, 0.12, mats.stainless, 0, 4.76, len(34) + 0.02, mieleG, false);
+      const carafe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.42, 16), mats.stainless);
+      carafe.position.set(0.08, 4.40, len(34) + 0.02); mieleG.add(carafe);
+      const milk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.36, 14), mats.trim);
+      milk.position.set(-0.36, 4.38, len(34) + 0.02); mieleG.add(milk);
+      // Matching flush stainless cup/warming drawer below
+      box(len(68), 0.56, 0.08, mats.stainless, 0, 3.62, len(34) + 0.02, mieleG);
+      box(len(66), 0.025, 0.06, mats.blackGlass, 0, 3.92, len(34) + 0.06, mieleG, false);
+      root.add(mieleG);
+      __tag('tall');
+      // Animated Pop-Up Mixer Lift Platform + Large Red Stand Mixer!
+      __n = root.children.length;
+      const liftG = new THREE.Group();
+      liftG.position.set(wx(446), 1.15, wz(646)); // lowered inside recessed base cabinet
+      box(len(56), 0.10, len(46), mats.cabWalnut, 0, 0, 0, liftG);
+      // Heavy-duty spring lift arms
+      box(0.08, 1.6, 0.12, mats.stainless, -0.65, -0.8, 0.4, liftG, false);
+      box(0.08, 1.6, 0.12, mats.stainless, 0.65, -0.8, 0.4, liftG, false);
+      // Stand mixer body + stainless bowl
+      box(0.55, 0.95, 0.72, mats.mixerRed, 0, 0.52, -0.1, liftG);
+      box(0.52, 0.36, 0.95, mats.mixerRed, 0, 0.96, 0.12, liftG);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.52, 18), mats.stainless);
+      bowl.position.set(0, 0.32, 0.36); bowl.castShadow = true; liftG.add(bowl);
+      root.add(liftG);
+      __tag('lift');
+
+      // 5. BACK WALL WET/PREP LINE (36" Fridge + Double-Basin Workstation Sink + Floating Shelf + Right-Wall DW & MW Drawer)
+      // Counter-depth 36" Fridge recessed flush with back-wall cabinets (front face sy~238!)
+      __n = root.children.length;
+      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(607), 0, wz(204));
+      box(len(100), 6.0, len(64), mats.stainless, 0, 3.0, 0, fridgeG);
+      box(0.04, 5.8, 0.06, mats.blackGlass, 0, 3.0, len(33), fridgeG, false);
+      box(0.08, 2.2, 0.14, mats.brass, -0.18, 3.5, len(35), fridgeG);
+      box(0.08, 2.2, 0.14, mats.brass, 0.18, 3.5, len(35), fridgeG);
+      root.add(fridgeG);
+      __tag('fridge');
+
+      // Continuous bright marble U-shape back & right counters flowing into the 9' peninsula (sy: 250..432)
+      __n = root.children.length;
+      box(len(222), 2.92, len(73), mats.cabDark, wx(769), 1.46, wz(217));
+      box(len(226), 0.16, len(76), mats.marble, wx(769), 2.99, wz(217));
+      box(len(72), 2.92, len(182), mats.cabDark, wx(848), 1.46, wz(341));
+      box(len(78), 0.16, len(186), mats.marble, wx(849), 2.99, wz(341));
+      __tag('base');
+
+      // Back-wall Double-Basin Workstation Sink + Brass High-Arc Faucet (flanked by DOUBLE DISHWASHERS!)
+      __n = root.children.length;
+      const sinkG = new THREE.Group(); sinkG.position.set(wx(766), 0, wz(216));
+      box(len(80), 0.06, len(48), mats.stainless, 0, 3.05, 0, sinkG, false);
+      box(len(34), 0.04, len(36), mats.blackGlass, -len(18), 3.07, 0.02, sinkG, false);
+      box(len(34), 0.04, len(36), mats.blackGlass, len(18), 3.07, 0.02, sinkG, false);
+      box(0.11, 0.9, 0.11, mats.brass, 0, 3.45, -len(28), sinkG);
+      const sp = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 12, 24, Math.PI), mats.brass);
+      sp.position.set(0, 3.92, -len(18)); sp.rotation.y = Math.PI / 2; sinkG.add(sp);
+      box(0.06, 0.24, 0.06, mats.brass, 0.42, 3.18, -len(28), sinkG, false);
+      // Minimal backsplash ledge + walnut floating shelf above sink
+      box(len(180), 0.12, len(18), mats.cabWalnut, -len(20), 5.45, -len(30), sinkG);
+      for (const cx of [-2.0, -1.55, 0.5, 0.95]) {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.42, 14), mats.trim);
+        jar.position.set(cx, 5.72, -len(30)); sinkG.add(jar);
+      }
+      root.add(sinkG);
+      __tag('sink');
+
+      // DOUBLE 24" Stainless Dishwashers flanking the sink:
+      // DW #1 on back wall (left of sink)
+      __n = root.children.length;
+      box(len(66), 2.5, 0.08, mats.stainless, wx(691), 1.45, wz(254));
+      box(len(48), 0.06, 0.12, mats.brass, wx(691), 2.52, wz(256), root, false);
+      // DW #2 on right return wall (right of sink) + Microwave Drawer
+      box(0.08, 2.5, len(64), mats.stainless, wx(812), 1.45, wz(290));
+      box(0.12, 0.06, len(46), mats.brass, wx(810), 2.52, wz(290), root, false);
+      __tag('dw');
+      __n = root.children.length;
+      box(0.08, 0.95, len(52), mats.blackGlass, wx(811), 2.15, wz(368));
+      __tag('base');
+
+      // 6. 9' 0" x 3' 1" WATERFALL MARBLE PENINSULA WITH HIDDEN INDUCTION (sx: 580..888, 36.0" left aisle!)
+      __n = root.children.length;
+      const islG = new THREE.Group(); islG.position.set(wx(734), 0, wz(478));
+      box(len(300), 2.92, len(86), mats.cabWalnut, 0, 1.46, -len(8), islG);
+      // Huge continuous seamless marble slab extending flush to right edge (sx=888)
+      box(len(308), 0.16, len(106), mats.marble, 0, 2.99, 0, islG);
+      // Waterfall marble end panel on left walkway edge
+      box(0.16, 2.99, len(106), mats.marble, -len(153), 1.495, 0, islG);
+      // Subtle flush crosshair markers showing hidden under-counter induction area
+      const markMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 });
+      for (const [mx, mz] of [[-1.6, -0.34], [-0.55, -0.34], [0.5, -0.34], [-1.6, 0.34], [0.5, 0.34]]) {
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 12), markMat);
+        dot.rotation.x = -Math.PI / 2; dot.position.set(mx, 3.076, mz - len(10)); islG.add(dot);
+      }
+      // Hidden induction glowing rings + touch strip (visible when turned ON)
+      const indGlowG = new THREE.Group(); indGlowG.position.set(-0.55, 3.078, -len(10));
+      const glowRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const glowCoreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      for (const [bx, bz, br] of [[-1.08, -0.34, 0.32], [0, -0.34, 0.40], [1.08, -0.34, 0.32], [-1.08, 0.38, 0.27], [1.08, 0.38, 0.27]]) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(br - 0.044, br, 32), glowRingMat);
+        ring.rotation.x = -Math.PI / 2; ring.position.set(bx, 0, bz); indGlowG.add(ring);
+        const core = new THREE.Mesh(new THREE.CircleGeometry(br - 0.08, 28), glowCoreMat);
+        core.rotation.x = -Math.PI / 2; core.position.set(bx, -0.001, bz); indGlowG.add(core);
+      }
+      for (let i = -3; i <= 3; i++) {
+        const td = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), glowRingMat);
+        td.rotation.x = -Math.PI / 2; td.position.set(i * 0.15, 0, 0.78); indGlowG.add(td);
+      }
+      islG.add(indGlowG);
+      // Trash pull-out (right) & wide deep pot/pan drawers (under hidden induction)
+      box(len(66), 2.4, 0.08, mats.cabDark, len(102), 1.45, -len(52), islG);
+      box(len(108), 1.15, 0.08, mats.cabWalnut, -len(18), 2.15, -len(52), islG);
+      box(len(108), 1.15, 0.08, mats.cabWalnut, -len(18), 0.90, -len(52), islG);
+      root.add(islG);
+      __tag('pen');
+
+      // 3 Counter Stools centered along living-room overhang side
+      for (const sx of [658, 734, 810]) {
+        const st = new THREE.Group(); st.position.set(wx(sx), 0, wz(546));
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.36, 2.0, 12), mats.blackGlass); leg.position.y = 1.0; st.add(leg);
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.16, 18), mats.cabWalnut); seat.position.y = 2.08; seat.castShadow = true; st.add(seat);
+        propsG.add(st);
+      }
+
+      // Chandelier centered over bay nook
+      const chG = new THREE.Group(); chG.position.set(wx(145), 0, wz(416));
+      const chn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 8), mats.bronze); chn.position.y = 7.2; chG.add(chn);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const sh = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.34, 16, 1, true), mats.frosted);
+        sh.position.set(Math.cos(a) * 0.68, 5.5, Math.sin(a) * 0.68); chG.add(sh);
+      }
+      root.add(chG);
+
+
+      // === TOGGLEABLE ARCHITECTURAL DIMENSIONS OVERLAY ===
+      const dimG = new THREE.Group(); dimG.visible = false; scene.add(dimG);
+      function makeDimBadge(text, bg = '#1d4ed8') {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        const r = 18;
+        ctx.moveTo(r + 8, 8); ctx.lineTo(248 - r, 8); ctx.quadraticCurveTo(248, 8, 248, 8 + r);
+        ctx.lineTo(248, 72 - r); ctx.quadraticCurveTo(248, 72, 248 - r, 72);
+        ctx.lineTo(r + 8, 72); ctx.quadraticCurveTo(8, 72, 8, 72 - r);
+        ctx.lineTo(8, 8 + r); ctx.quadraticCurveTo(8, 8, r + 8, 8); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = bg; ctx.lineWidth = 6; ctx.stroke();
+        ctx.fillStyle = bg; ctx.font = 'bold 34px Inter, -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 42);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+        sp.scale.set(2.4, 0.75, 1); sp.renderOrder = 999;
+        return sp;
+      }
+      function addDim(sx1, sy1, sx2, sy2, yH, text, colorHex = 0x1d4ed8, cssColor = '#1d4ed8') {
+        const p1 = new THREE.Vector3(wx(sx1), yH, wz(sy1));
+        const p2 = new THREE.Vector3(wx(sx2), yH, wz(sy2));
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const L = dir.length(); if (L < 0.1) return;
+        const unit = dir.clone().normalize();
+        const perp = new THREE.Vector3(-unit.z, 0, unit.x);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, depthTest: false, transparent: true, opacity: 0.92 });
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(L, 0.04, 0.06), mat);
+        bar.position.copy(p1).addScaledVector(unit, L / 2);
+        bar.rotation.y = -Math.atan2(unit.z, unit.x);
+        bar.renderOrder = 998; dimG.add(bar);
+        for (const end of [p1, p2]) {
+          const tick = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.07), mat);
+          tick.position.copy(end);
+          tick.rotation.y = -Math.atan2(perp.z, perp.x);
+          tick.renderOrder = 998; dimG.add(tick);
+        }
+        const badge = makeDimBadge(text, cssColor);
+        badge.position.copy(p1).addScaledVector(unit, L / 2);
+        badge.position.y = yH + 0.35;
+        dimG.add(badge);
+      }
+      const inFmt = (px) => {
+        const tot = Math.round(px / (34 / 12));
+        return tot >= 12 ? `${tot}"` : `${tot}"`;
+      };
+      const ftInFmt = (px) => {
+        const tot = Math.round(px / (34 / 12));
+        const f = Math.floor(tot / 12), i = tot % 12;
+        return i === 0 ? `${f}'` : `${f}' ${i}"`;
+      };
+
+      // Peninsula size (9' 0" x 3' 1")
+      addDim(580, 522, 888, 522, 3.22, ftInFmt(308), 0x0f766e, '#0f766e');
+      addDim(878, 425, 878, 531, 3.22, ftInFmt(106), 0x0f766e, '#0f766e');
+      // Clearances (MASSIVE open highway past flush alcove & laundry wall!)
+      addDim(493.1, 606.4, 578.3, 531, 0.25, '40"', 0x1d4ed8, '#1d4ed8'); // Open left highway (52.6"!)
+      addDim(690, 255, 690, 425, 0.25, inFmt(170), 0x1d4ed8, '#1d4ed8'); // North aisle to sink/DW (60.0")
+      addDim(607, 236, 607, 425, 0.25, inFmt(189), 0x1d4ed8, '#1d4ed8'); // North aisle to counter-depth fridge (66.0"!)
+      addDim(202, 416, 580, 416, 0.25, ftInFmt(378), 0x475569, '#475569'); // Open sunlit span across kitchen
+
+      // Ceiling cutaway
+      const cM = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.22, bevelEnabled: false }), mats.ceiling);
+      cM.rotation.x = -Math.PI / 2; cM.position.y = 10.5; ceilG.add(cM);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xf7fbff, 0x8d8273, 0.8); scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff4de, 1.55); sun.position.set(-22, 16, -6); sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -22; sun.shadow.camera.right = 20; sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18; scene.add(sun);
+      const fill = new THREE.DirectionalLight(0xd9e8ff, 0.48); fill.position.set(16, 14, 18); scene.add(fill);
+      const pLight = new THREE.PointLight(0xffcf88, 0.45, 16, 1.6); pLight.position.set(wx(145), 5.3, wz(416)); scene.add(pLight);
+
+      // Mixer lift & hidden induction animation states
+      let mixerUp = false, liftY = 1.15, targetLiftY = 1.15;
+      const dimsBtn = document.getElementById('toggle-dims-btn');
+      dimsBtn.addEventListener('click', () => {
+        dimG.visible = !dimG.visible;
+        dimsBtn.textContent = dimG.visible ? 'Hide Dimensions' : 'Show Dimensions';
+        dimsBtn.classList.toggle('btn-accent', dimG.visible);
+      });
+      const mixerBtn = document.getElementById('toggle-mixer-btn');
+      mixerBtn.addEventListener('click', () => {
+        mixerUp = !mixerUp;
+        targetLiftY = mixerUp ? 3.04 : 1.15;
+        mixerBtn.textContent = mixerUp ? 'Lower Mixer Down' : 'Pop Mixer Up';
+      });
+      let indOn = false, indGlow = 0, targetIndGlow = 0;
+      const indBtn = document.getElementById('toggle-cooktop-btn');
+      indBtn.addEventListener('click', () => {
+        indOn = !indOn;
+        targetIndGlow = indOn ? 1 : 0;
+        indBtn.textContent = indOn ? 'Induction: On (Glowing)' : 'Induction: Off (Hidden)';
+        indBtn.classList.toggle('btn-accent', indOn);
+      });
+
+      // Orbit controller
+      const target = new THREE.Vector3(wx(495), 1.4, wz(425)), desiredTarget = target.clone();
+      let sph = { r: 30.0, t: 0.05, p: 0.58 }, ds = { ...sph };
+      const presets = {
+        overview: { t: [wx(495), 1.4, wz(425)], r: 30.0, th: 0.05, ph: 0.58 },
+        bake:     { t: [wx(280), 3.0, wz(635)], r: 13.5, th: 0.0,  ph: 1.08 },
+        mixer:    { t: [wx(415), 2.8, wz(635)], r: 9.2,  th: 0.0,  ph: 1.10 },
+        hot:      { t: [wx(705), 2.2, wz(355)], r: 15.5, th: -0.35, ph: 0.96 },
+        plan:     { t: [wx(495), 0.0, wz(415)], r: 33.0, th: 0.0,  ph: 0.07 }
+      };
+      document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
+        const p = presets[b.dataset.preset]; desiredTarget.set(...p.t); ds.r = p.r; ds.t = p.th; ds.p = p.ph;
+        document.querySelectorAll('.preset-btn').forEach(x => x.classList.toggle('active', x === b));
+      }));
+
+      let drag = false, pan = false, lx = 0, ly = 0;
+      container.addEventListener('contextmenu', e => e.preventDefault());
+      container.addEventListener('pointerdown', e => { drag = true; pan = (e.button === 2 || e.shiftKey); lx = e.clientX; ly = e.clientY; container.setPointerCapture(e.pointerId); });
+      container.addEventListener('pointermove', e => {
+        if (!drag) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+        if (pan) {
+          const sp = ds.r * 0.0014, f = new THREE.Vector3(); camera.getWorldDirection(f);
+          const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = new THREE.Vector3().crossVectors(r, f).normalize();
+          desiredTarget.addScaledVector(r, -dx * sp).addScaledVector(u, dy * sp);
+        } else { ds.t -= dx * 0.0065; ds.p = Math.max(0.06, Math.min(Math.PI * 0.49, ds.p - dy * 0.0065)); }
+      });
+      container.addEventListener('pointerup', () => drag = false);
+      container.addEventListener('wheel', e => { e.preventDefault(); ds.r = Math.max(5, Math.min(50, ds.r * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+      document.getElementById('toggle-panel-btn').addEventListener('click', () => document.getElementById('controls-panel').classList.toggle('hidden'));
+      document.getElementById('chk-ceiling').addEventListener('change', e => ceilG.visible = e.target.checked);
+      document.getElementById('chk-props').addEventListener('change', e => propsG.visible = e.target.checked);
+      document.getElementById('light-morning').addEventListener('click', e => {
+        e.target.classList.add('active'); document.getElementById('light-evening').classList.remove('active');
+        scene.background.set(0xdfe6ee); scene.fog.color.set(0xdfe6ee); sun.intensity = 1.55; hemi.intensity = 0.8; fill.intensity = 0.48; pLight.intensity = 0.45;
+      });
+      document.getElementById('light-evening').addEventListener('click', e => {
+        e.target.classList.add('active'); document.getElementById('light-morning').classList.remove('active');
+        scene.background.set(0x161a24); scene.fog.color.set(0x161a24); sun.intensity = 0.14; hemi.intensity = 0.25; fill.intensity = 0.18; pLight.intensity = 1.8;
+      });
+      document.getElementById('export-obj-btn').addEventListener('click', () => {
+        const lines = ['# Option 1 Bakers Studio (1 unit = 1 ft)', 'o KitchenOption1']; let vOff = 1; const v = new THREE.Vector3();
+        root.updateMatrixWorld(true);
+        root.traverse(o => {
+          if (!o.isMesh) return; const pos = o.geometry.attributes && o.geometry.attributes.position; if (!pos) return;
+          for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); lines.push(`v ${v.x.toFixed(4)} ${v.y.toFixed(4)} ${v.z.toFixed(4)}`); }
+          const idx = o.geometry.index;
+          if (idx) for (let i = 0; i < idx.array.length; i += 3) lines.push(`f ${idx.array[i] + vOff} ${idx.array[i + 1] + vOff} ${idx.array[i + 2] + vOff}`);
+          else for (let i = 0; i < pos.count; i += 3) lines.push(`f ${i + vOff} ${i + 1 + vOff} ${i + 2 + vOff}`);
+          vOff += pos.count;
+        });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' })); a.download = 'kitchen_option1_bakers_studio.obj'; a.click();
+      });
+      window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        liftY += (targetLiftY - liftY) * 0.1; liftG.position.y = liftY;
+        indGlow += (targetIndGlow - indGlow) * 0.1;
+        glowRingMat.opacity = indGlow * 0.9;
+        glowCoreMat.opacity = indGlow * 0.18;
+        target.lerp(desiredTarget, 0.1); sph.r += (ds.r - sph.r) * 0.1; sph.t += (ds.t - sph.t) * 0.1; sph.p += (ds.p - sph.p) * 0.1;
+        camera.position.set(target.x + sph.r * Math.sin(sph.p) * Math.sin(sph.t), target.y + sph.r * Math.cos(sph.p), target.z + sph.r * Math.sin(sph.p) * Math.cos(sph.t));
+        camera.lookAt(target); renderer.render(scene, camera);
+      }
+      animate();
+
+      // Existing column, at its position in the existing-kitchen model (off unless switched on)
+      { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xd9480f, roughness: 0.6 });
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 8.8, 24), m); c.position.set(wx(888), 4.4, wz(488)); g.add(c);
+        for (const [h, y] of [[0.32, 0.16], [0.38, 8.75]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, h, 1.05), m); b.position.set(wx(888), y, wz(488)); g.add(b); }
+        g.visible = false; root.add(g); FEAT.column = [g]; }
+
+      // ---- Viewer hook: messages from ../index.html switch features and carry the camera between options ----
+      (function () {
+        const EX = false, set = (k, on) => (FEAT[k] || []).forEach(o => o.visible = on);
+        const cam = EX ? desiredSpherical : ds, cur = EX ? spherical : sph;
+        const K = EX ? ['radius', 'theta', 'phi'] : ['r', 't', 'p'];
+        const press = (id, on, now) => { if (on !== now) document.getElementById(id).click(); };
+        const check = (id, on) => { const c = document.getElementById(id); if (c.checked !== on) { c.checked = on; c.dispatchEvent(new Event('change')); } };
+        sinkG.children.filter(o => o.position.y > 5).forEach(o => { root.attach(o); FEAT.uppers.push(o); }); // shelf stays when the sink is off
+        const special = s => { press('toggle-dims-btn', !!s.dims, dimG.visible); press('toggle-mixer-btn', !!s.mixerUp, mixerUp); press('toggle-cooktop-btn', !!s.cooktop, indOn);
+          propsG.children.slice(1).forEach(o => o.visible = s.stools); };
+        const apply = s => {
+          Object.keys(FEAT).forEach(k => { if (k in s) set(k, s[k]); });
+          special(s);
+          check('chk-ceiling', !!s.ceiling);
+          document.getElementById(s.evening ? 'light-evening' : 'light-morning').click();
+        };
+        const zoom = f => { cam[K[0]] = Math.max(5.5, Math.min(50, cam[K[0]] * f)); };
+        const z = document.createElement('div'); z.className = 'zoom';
+        for (const [t, l, f] of [['+', 'Zoom in', 0.8], ['\u2212', 'Zoom out', 1.25]]) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l); b.onclick = () => zoom(f); z.append(b);
+        }
+        document.body.append(z);
+        const fit = () => { const a = innerWidth / innerHeight; camera.fov = a >= 1.25 ? 44 : Math.min(100, 2 * Math.atan(Math.tan(22 * Math.PI / 180) * 1.25 / a) * 180 / Math.PI); camera.updateProjectionMatrix(); };
+        fit(); addEventListener('resize', fit);
+        addEventListener('message', e => {
+          if (e.source !== parent || !e.data) return;
+          if (e.data.state) apply(e.data.state);
+          if (e.data.cam) {
+            const c = e.data.cam; desiredTarget.set(c[0], c[1], c[2]); target.copy(desiredTarget);
+            K.forEach((k, i) => { cam[k] = cur[k] = c[3 + i]; });
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          }
+          if (e.data.ask === 'cam') parent.postMessage({ cam: [desiredTarget.x, desiredTarget.y, desiredTarget.z, cam[K[0]], cam[K[1]], cam[K[2]]], id: e.data.id }, '*');
+        });
+        if (!EX) { mats.stainless.metalness = mats.brass.metalness = 0.35; // steel reads as steel, not black
+          dimG.children.forEach(o => { o.material.toneMapped = false; o.material.needsUpdate = true; }); }
+        window.__feat = FEAT; window.__cam = cam;
+        parent.postMessage({ ready: true }, '*');
+      })();
+    })();
+  </script>
+</body>
+</html>
