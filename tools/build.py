@@ -78,18 +78,19 @@ M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feat
   uppers=E['uppers'], microwave=[("const mwGroup = new THREE.Group()", "kitchenGroup.add(mwGroup);")]))
 # Option 6 is a first-person walk-through, so it gets its own hook (HOOK6) and an added "From above" view
 M['option6'] = dict(file='kitchen_redesign_option6_conservatory_3d.html', feats={
-  'glass': [("steelWindowSpan(265, 173, 431, 173", "steelWindowSpan(72, 478, 165, 548")],
+  'glass': [("steelWindowSpan(265, 173, 72, 173", "steelWindowSpan(165, 548, 72, 548")],
   'tree': [("const treeG = new THREE.Group()", "root.add(treeG);")],
-  'base': [("box(len(442), 2.92, len(74)", "box(len(446), 0.18, len(78)"), ("box(len(72), 2.92, len(106)", "box(len(78), 0.18, len(112)")],
-  'cooktop': [("box(len(144), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
-  'uppers': [("for (const vx of [496, 756])", None), ("box(len(34), 3.1, len(86), mats.walnut", "box(len(35), 3.0, 0.06, mats.warmGlow"), ("box(len(48), 2.8, len(36), mats.walnut", None)],
-  'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(748)", "root.add(dw1DoorG);")],
-  'dw2': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(636)", "root.add(dw2DoorG);")],
+  'base': [("box(len(395), 2.92, len(74)", "box(len(395), 0.18, len(78)")],
+  'dining': [("const dineG = new THREE.Group(); root.add(dineG);", None)], 'laundry': [("const laundryG = new THREE.Group()", "root.add(laundryG);")],
+  'oldwalls': [("const oldG = new THREE.Group()", None)],
+  'cooktop': [("box(len(136), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
+  'uppers': [("for (const vx of [730, 826])", None)],
+  'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(698)", "root.add(dw1DoorG);"), ("box(len(62), 2.35, 0.06, mats.blackGlass, wx(846)", "root.add(dw2DoorG);")],
   'sink': SINK, 'island': [("root.add(islG);", None)],
   'stools': [("stoolCoords.forEach(", "root.add(st);")],
   'ovens': OVEN, 'tall': [("const wineG = new THREE.Group()", "root.add(wineG);")],
-  'fridge': [("const fridgeG = new THREE.Group()", "box(len(104), 2.1, len(68), mats.walnut")],
-  'coffee': [("box(len(48), 2.92, len(68), mats.emerald, wx(430)", "box(len(28), 0.9, len(26), mats.brass, wx(430)")]},
+  'fridge': [("const fridgeG = new THREE.Group()", "box(len(102), 2.1, len(68), mats.walnut")],
+  'coffee': [("box(len(52), 2.92, len(66), mats.emerald, wx(374)", "box(len(28), 0.9, len(26), mats.brass, wx(374)")]},
   # Called every frame: the "From above" camera replaces the walking camera while it is on
   sub=[("        drawMinimap();\n        renderer.render(scene, camera);", "        above.frame();\n        drawMinimap();\n        renderer.render(scene, camera);")])
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
@@ -184,7 +185,6 @@ HOOK6 = """
         const s = e.data.state;
         if (s) {
           Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
-          FEAT.dw2.forEach(o => o.visible = s.dw && s.island);
           if (s.mixerUp !== mixerUp) mixerBtn.click();
           document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
           if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }

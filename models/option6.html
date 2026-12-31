@@ -175,7 +175,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
   <div class="hud-left">
     <div class="title-card">
-      <div class="eyebrow">Wild Concept · Walls Demolished</div>
+      <div class="eyebrow">Wild Concept · Walls and Doors Moved</div>
       <h1>Glass Conservatory &amp; Monolith</h1>
       <p id="zone-label">Atrium View · Eye 5' 6"</p>
     </div>
@@ -220,7 +220,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
     <button id="pad-d" type="button" aria-label="Walk right">→</button>
   </div>
 
-  <div class="hint">Wing wall knocked down! Drag 360° · Click glowing gold rings · WASD / Arrows to walk</div>
+  <div class="hint">Drag 360° · Click glowing gold rings · WASD / Arrows to walk</div>
   <div class="spot-bar" id="spot-bar"></div>
 
   <script>
@@ -379,7 +379,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // 1. GRAND OPEN FLOORPRINT (WING WALL COMPLETELY DEMOLISHED!)
       const H = 11.2;
-      const kPts = [[165,285],[265,285],[265,175],[885,175],[885,365],[610,610],[165,610],[165,548],[72,478],[72,355]];
+      const kPts = [[72,175],[885,175],[885,365],[610,610],[165,610],[165,548],[72,548]];
       const fShape = new THREE.Shape(); fShape.moveTo(wx(kPts[0][0]), -wz(kPts[0][1]));
       for (let i = 1; i < kPts.length; i++) fShape.lineTo(wx(kPts[i][0]), -wz(kPts[i][1]));
       fShape.closePath();
@@ -387,47 +387,82 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       tileMesh.rotation.x = -Math.PI / 2; tileMesh.position.y = -0.18; tileMesh.receiveShadow = true; root.add(tileMesh);
 
       // Continuous wide-plank oak into open hall / living room
-      box(len(620), 0.18, len(190), mats.woodFloor, wx(738), -0.1, wz(698), root, false, true);
+      box(len(640), 0.18, len(190), mats.woodFloor, wx(728), -0.1, wz(698), root, false, true);
       box(len(220), 0.18, len(540), mats.woodFloor, wx(995), -0.1, wz(425), root, false, true);
       const oakTri = new THREE.Shape(); oakTri.moveTo(wx(610), -wz(610)); oakTri.lineTo(wx(885), -wz(365)); oakTri.lineTo(wx(1105), -wz(365)); oakTri.lineTo(wx(1105), -wz(610)); oakTri.closePath();
       const triM = new THREE.Mesh(new THREE.ExtrudeGeometry(oakTri, { depth: 0.18, bevelEnabled: false }), mats.woodFloor);
       triM.rotation.x = -Math.PI / 2; triM.position.y = -0.19; triM.receiveShadow = true; root.add(triM);
       // Brass inlay transition strip along open edge
-      box(len(14), 0.03, len(260), mats.brass, wx(458), 0.015, wz(605), root, false);
+      box(len(196), 0.03, len(8), mats.brass, wx(512), 0.015, wz(606), root, false);
 
       // Lush courtyard garden visible outside the demolished glass conservatory!
       const garden = new THREE.Mesh(new THREE.PlaneGeometry(44, 48), mats.grass);
       garden.rotation.x = -Math.PI / 2; garden.position.set(wx(-20), -0.35, wz(210)); scene.add(garden);
       // Outdoor cypress / patio shrubs
-      for (const [tx, ty, r] of [[-10, 320, 1.3], [-20, 440, 1.6], [190, 95, 1.4], [340, 88, 1.2], [110, 215, 1.1]]) {
+      for (const [tx, ty, r] of [[-10, 320, 1.3], [-20, 440, 1.6], [190, 95, 1.4], [95, 80, 1.2], [0, 215, 1.1]]) {
         const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mats.herb);
         bush.position.set(wx(tx), r * 0.9, wz(ty)); scene.add(bush);
       }
 
-      // Perimeter Shell: WING WALL (sx 165..431, sy 285) IS KNOCKED DOWN!
-      // Replaced with dramatic steel-and-glass conservatory around the bay + NW corner!
-      wallSpan(431, 173, 892, 173, H);
-      wallSpan(888, 173, 888, 348, H, 0.44, mats.wallPlaster); // Open right side past sink!
-      // Full-height steel conservatory glass wrapping NW corner & bay window
+      // Perimeter shell. Laundry walls, angled bay, right-hand wall past the counter and the old desk wall are all gone.
+      wallSpan(265, 173, 892, 173, H);
+      wallSpan(888, 173, 888, 262, H, 0.44, mats.wallPlaster); // short return that ends the counter run
+      // Bay window squared off into a glass dining room (about 24 sq ft of new floor)
       __n = root.children.length;
-      steelWindowSpan(265, 173, 431, 173, H, 3, 4);
-      steelWindowSpan(265, 285, 265, 173, H, 2, 4);
-      steelWindowSpan(165, 285, 265, 285, H, 2, 4);
-      steelWindowSpan(165, 285, 72, 355, H, 2, 4);
-      steelWindowSpan(72, 355, 72, 478, H, 4, 4);
-      steelWindowSpan(72, 478, 165, 548, H, 2, 4);
+      steelWindowSpan(265, 173, 72, 173, H, 4, 4);
+      steelWindowSpan(72, 548, 72, 173, H, 8, 4);
+      steelWindowSpan(165, 548, 72, 548, H, 2, 4);
       __tag('glass');
 
-      // Recessed bottom alcove widened into floor-to-ceiling Bakehouse & Wine Theater Wall
-      box(len(294), 0.18, len(86), mats.checker, wx(310), -0.09, wz(652), root, false, true);
-      wallSpan(165, 548, 165, 692, H);
-      wallSpan(165, 692, 456, 692, H);
-      wallSpan(456, 610, 456, 692, H);
-      wallSpan(456, 610, 486, 610, H);
+      // Garage door, moved left into the old laundry space
+      const garageG = new THREE.Group(); garageG.position.set(wx(325), 0, wz(180));
+      box(len(108), 7.1, 0.10, mats.walnut, 0, 3.55, 0.03, garageG, false);
+      box(len(96), 6.75, 0.12, mats.emeraldSolid, 0, 3.375, 0.08, garageG, false);
+      for (const px of [-22, 22]) for (const [py, ph] of [[1.55, 2.2], [4.75, 3.1]]) box(len(36), ph, 0.04, mats.emerald, len(px), py, 0.15, garageG, false);
+      box(0.07, 0.5, 0.12, mats.brass, len(40), 3.2, 0.2, garageG, false);
+      box(len(90), 0.03, len(50), mats.cognac, 0, 0.02, len(34), garageG, false); // door mat
+      root.add(garageG);
+
+      // Bottom wall: laundry in the old pantry, then ovens and espresso bar
+      box(len(251), 0.18, len(83), mats.checker, wx(288.5), -0.09, wz(650), root, false, true);
+      box(len(97), 0.18, len(18), mats.checker, wx(213.5), -0.09, wz(700.5), root, false, true);
+      wallSpan(165, 548, 165, 710, H);
+      wallSpan(165, 710, 262, 710, H);
+      wallSpan(262, 692, 262, 710, H);
+      wallSpan(262, 692, 407, 692, H);
+      wallSpan(407, 625, 407, 692, H);
+
+      // Glass dining room: window bench, table and two chairs
+      __n = root.children.length;
+      const dineG = new THREE.Group(); root.add(dineG);
+      __tag('dining');
+      box(len(52), 1.45, len(226), mats.walnut, wx(106), 0.725, wz(428), dineG);
+      box(len(52), 0.18, len(226), mats.cognac, wx(106), 1.54, wz(428), dineG);
+      box(len(28), 1.45, len(52), mats.walnut, wx(146), 0.725, wz(515), dineG);
+      box(len(28), 0.18, len(52), mats.cognac, wx(146), 1.54, wz(515), dineG);
+      const tTop = new THREE.Mesh(new THREE.CylinderGeometry(len(59.5), len(59.5), 0.14, 40), mats.viola);
+      tTop.position.set(wx(194), 2.43, wz(410)); tTop.castShadow = true; dineG.add(tTop);
+      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.75, 2.36, 20), mats.brass);
+      tLeg.position.set(wx(194), 1.18, wz(410)); tLeg.castShadow = true; dineG.add(tLeg);
+      for (const [cx, cy, ry] of [[262, 410, Math.PI / 2], [194, 342, Math.PI]]) {
+        const ch = new THREE.Group(); ch.position.set(wx(cx), 0, wz(cy)); ch.rotation.y = ry;
+        box(1.35, 0.14, 1.3, mats.cognac, 0, 1.5, 0, ch); box(1.35, 1.3, 0.12, mats.cognac, 0, 2.25, 0.6, ch);
+        for (const lx of [-0.58, 0.58]) for (const lz of [-0.55, 0.55]) box(0.08, 1.45, 0.08, mats.brass, lx, 0.72, lz, ch);
+        dineG.add(ch);
+      }
+
+      // Today's walls and doors that this design removes or moves (red, off until switched on)
+      __n = root.children.length;
+      const oldG = new THREE.Group(); oldG.visible = false; root.add(oldG);
+      __tag('oldwalls');
+      const oldMat = new THREE.MeshBasicMaterial({ color: 0xd9480f, transparent: true, opacity: 0.5, depthWrite: false });
+      for (const [x1, y1, x2, y2] of [[265,173,265,285],[165,285,431,285],[431,173,431,285],[165,285,72,355],[72,355,72,478],[72,478,165,548],[888,262,888,382],[165,610,486,610],[486,528,486,610],[318,610,318,710],[446,181,538,181]]) {
+        const m = wallSpan(x1, y1, x2, y2, y1 === 181 ? 6.75 : 8, 0.46, oldMat); m.castShadow = m.receiveShadow = false; oldG.add(m);
+      }
 
       // Potted indoor olive tree in the wide-open glass conservatory corner!
       __n = root.children.length;
-      const treeG = new THREE.Group(); treeG.position.set(wx(205), 0, wz(360));
+      const treeG = new THREE.Group(); treeG.position.set(wx(128), 0, wz(232));
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.48, 1.35, 16), mats.terracotta);
       pot.position.y = 0.675; pot.castShadow = true; treeG.add(pot);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 10), mats.walnut);
@@ -441,34 +476,34 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // 2. THEATER BACK WALL: 48" BRASS-FRAMED HEARTH HOOD + GLOWING DISPLAY VITRINES
       // Full-height fluted emerald & Viola marble slab backsplash
-      box(len(450), 7.8, 0.10, mats.viola, wx(662), 6.2, wz(181), root, false, true);
+      box(len(395), 7.8, 0.10, mats.viola, wx(683), 6.2, wz(181), root, false, true);
       // Base cabinets & Viola marble counters across back wall
       __n = root.children.length;
-      box(len(442), 2.92, len(74), mats.emerald, wx(665), 1.46, wz(217));
-      box(len(446), 0.18, len(78), mats.viola, wx(665), 2.99, wz(217));
+      box(len(395), 2.92, len(74), mats.emerald, wx(682.5), 1.46, wz(217));
+      box(len(395), 0.18, len(78), mats.viola, wx(682.5), 2.99, wz(217));
       __tag('base');
       // 48" wide induction + teppanyaki cooktop
       __n = root.children.length;
-      box(len(144), 0.08, len(58), mats.blackGlass, wx(625), 3.09, wz(217));
-      for (const [bx, bz, br] of [[582,204,0.24],[624,204,0.32],[668,204,0.24],[582,229,0.22],[624,229,0.28],[668,229,0.22]]) {
+      box(len(136), 0.08, len(58), mats.blackGlass, wx(596), 3.09, wz(217));
+      for (const [bx, bz, br] of [[553,204,0.24],[596,204,0.32],[639,204,0.24],[553,229,0.22],[596,229,0.28],[639,229,0.22]]) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(br - 0.03, br, 24), mats.amberGlow);
         ring.rotation.x = -Math.PI / 2; ring.position.set(wx(bx), 3.14, wz(bz)); root.add(ring);
       }
       // Sculptural curved smoked-walnut & brass hearth hood
-      box(len(158), 0.45, len(56), mats.brass, wx(625), 5.95, wz(212));
-      box(len(154), 3.6, len(48), mats.walnut, wx(625), 7.95, wz(208));
-      box(len(162), 0.14, len(52), mats.brass, wx(625), 9.75, wz(208));
+      box(len(158), 0.45, len(56), mats.brass, wx(596), 5.95, wz(212));
+      box(len(154), 3.6, len(48), mats.walnut, wx(596), 7.95, wz(208));
+      box(len(162), 0.14, len(52), mats.brass, wx(596), 9.75, wz(208));
       // Brass pot rail + hanging copper/brass pans
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len(140), 12), mats.brass);
-      rail.rotation.z = Math.PI / 2; rail.position.set(wx(625), 4.7, wz(186)); root.add(rail);
-      for (const px of [580, 610, 640, 670]) {
+      rail.rotation.z = Math.PI / 2; rail.position.set(wx(596), 4.7, wz(186)); root.add(rail);
+      for (const px of [551, 581, 611, 641]) {
         const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.06, 16), mats.brass);
         pan.rotation.x = Math.PI / 2; pan.position.set(wx(px), 4.25, wz(187)); root.add(pan);
       }
       __tag('cooktop');
       // Twin glowing backlit amber glass-front spice/display vitrines flanking hood
       __n = root.children.length;
-      for (const vx of [496, 756]) {
+      for (const vx of [730, 826]) {
         box(len(86), 4.4, len(38), mats.walnut, wx(vx), 7.2, wz(195));
         box(len(76), 3.9, 0.06, mats.warmGlow, wx(vx), 7.2, wz(211), root, false);
         box(len(78), 3.95, 0.04, mats.glass, wx(vx), 7.2, wz(214.5), root, false);
@@ -478,20 +513,16 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // DW #1 on back wall + Right-wall cleanup sink & brass arch faucet
       __n = root.children.length;
-      box(len(62), 2.35, 0.06, mats.blackGlass, wx(748), 1.42, wz(253.5), root, false);
-      const dw1DoorG = new THREE.Group(); dw1DoorG.position.set(wx(748), 0.22, wz(254.5));
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(698), 1.42, wz(253.5), root, false);
+      const dw1DoorG = new THREE.Group(); dw1DoorG.position.set(wx(698), 0.22, wz(254.5));
       box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw1DoorG);
       box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, 0.07, dw1DoorG, false);
       root.add(dw1DoorG);
       __tag('dw');
 
-      // Right-wall sink leg (open past sink!)
+      // Sink on the back wall, between the two dishwashers
       __n = root.children.length;
-      box(len(72), 2.92, len(106), mats.emerald, wx(848), 1.46, wz(305));
-      box(len(78), 0.18, len(112), mats.viola, wx(849), 2.99, wz(305));
-      __tag('base');
-      __n = root.children.length;
-      const sinkG = new THREE.Group(); sinkG.position.set(wx(848), 0, wz(305)); sinkG.rotation.y = -Math.PI / 2;
+      const sinkG = new THREE.Group(); sinkG.position.set(wx(772), 0, wz(220));
       box(len(76), 0.06, len(48), mats.stainless, 0, 3.07, 0, sinkG, false);
       box(len(32), 0.04, len(36), mats.blackGlass, -len(18), 3.09, 0.02, sinkG, false);
       box(len(32), 0.04, len(36), mats.blackGlass, len(18), 3.09, 0.02, sinkG, false);
@@ -500,26 +531,27 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       sp.position.set(0, 3.96, -len(18)); sp.rotation.y = Math.PI / 2; sinkG.add(sp);
       root.add(sinkG);
       __tag('sink');
-      // Floating smoked-walnut open shelf with brass gallery rail on solid wall above sink (no window)
+      // DW #2, on the other side of the sink
       __n = root.children.length;
-      box(len(34), 3.1, len(86), mats.walnut, wx(868), 6.4, wz(302));
-      box(len(35), 3.0, 0.06, mats.warmGlow, wx(850.5), 6.4, wz(302), root, false);
-      __tag('uppers');
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(846), 1.42, wz(253.5), root, false);
+      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(846), 0.22, wz(254.5));
+      box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw2DoorG);
+      box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, 0.07, dw2DoorG, false);
+      root.add(dw2DoorG);
+      __tag('dw');
 
-      // 3. HERO CENTERPIECE: 10' 3" CAPSULE / STADIUM "MONOLITH" ISLAND
-      // Runs across the heart of the newly opened floor (sx: 379..729, sy: 440); right end stops 36" from the sink counter
-      const islG = new THREE.Group(); islG.position.set(wx(554), 0, wz(440));
-      const islLen = len(238), islD = len(112), rad = islD / 2;
-      // Fluted emerald curved base
-      box(islLen, 2.92, islD - 0.5, mats.emerald, 0, 1.46, -0.15, islG);
-      const endL = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.25, rad - 0.25, 2.92, 28), mats.emerald);
-      endL.position.set(-islLen / 2, 1.46, -0.15); endL.castShadow = true; islG.add(endL);
-      const endR = endL.clone(); endR.position.x = islLen / 2; islG.add(endR);
-      // Brass toe-kick halo ring along the bottom of the monolith!
-      box(islLen, 0.16, islD - 0.42, mats.brass, 0, 0.08, -0.15, islG);
-      const tkL = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.21, rad - 0.21, 0.16, 28), mats.brass);
-      tkL.position.set(-islLen / 2, 0.08, -0.15); islG.add(tkL);
-      const tkR = tkL.clone(); tkR.position.x = islLen / 2; islG.add(tkR);
+      // 3. HERO CENTERPIECE: 11' 0" x 3' 7" CAPSULE ISLAND, centred on the range (sx: 409..783, sy: 394..518)
+      const islG = new THREE.Group(); islG.position.set(wx(596), 0, wz(456));
+      const islLen = len(250), islD = len(124), rad = islD / 2;
+      // Fluted base, set back 15" on the stool side for knee space
+      const bLen = len(280), bRad = len(39), bZ = -len(20);
+      for (const [h, y, g, m] of [[2.92, 1.46, 0, mats.emerald], [0.16, 0.08, 0.04, mats.brass]]) {
+        box(bLen, h, (bRad + g) * 2, m, 0, y, bZ, islG);
+        for (const s of [-1, 1]) {
+          const e = new THREE.Mesh(new THREE.CylinderGeometry(bRad + g, bRad + g, h, 28), m);
+          e.position.set(s * bLen / 2, y, bZ); e.castShadow = true; islG.add(e);
+        }
+      }
 
       // Dramatic Calacatta Viola thick rounded marble slab top
       box(islLen, 0.26, islD, mats.viola, 0, 3.04, 0, islG);
@@ -529,7 +561,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // Motorized Brass-Trimmed Vertical Lift Pedestal right inside the West Baker's end of the Monolith!
       const liftG = new THREE.Group();
-      liftG.position.set(-islLen / 2 + 1.1, 3.16, -0.15);
+      liftG.position.set(-islLen / 2 + 1.1, 3.16, bZ + 0.1);
       box(2.1, 0.14, 1.9, mats.brass, 0, 0, 0, liftG);
       box(0.14, 2.1, 0.18, mats.stainless, -0.78, -1.05, 0, liftG, false);
       box(0.14, 2.1, 0.18, mats.stainless, 0.78, -1.05, 0, liftG, false);
@@ -585,21 +617,12 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         loaf.scale.set(1.2, 0.65, 0.95); loaf.position.set(bx, 3.42, 0.15); loaf.castShadow = true; islG.add(loaf);
       }
 
-      // DW #2 tucked cleanly on north face of island
-      __n = root.children.length;
-      box(len(62), 2.35, 0.06, mats.blackGlass, wx(636), 1.42, wz(387.5), root, false);
-      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(636), 0.22, wz(386.5));
-      box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw2DoorG);
-      box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, -0.07, dw2DoorG, false);
-      root.add(dw2DoorG);
-      __tag('dw2');
-
       __n = root.children.length;
       root.add(islG);
       __tag('island');
 
       // 4 Cognac-Leather & Brass Counter Stools curving around the Monolith overhang!
-      const stoolCoords = [[455, 515], [525, 520], [595, 522], [665, 520]];
+      const stoolCoords = [[479, 536], [557, 538], [635, 538], [713, 536]];
       __n = root.children.length;
       stoolCoords.forEach(([sx, sy]) => {
         const st = new THREE.Group(); st.position.set(wx(sx), 0, wz(sy));
@@ -614,7 +637,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       __tag('stools');
 
       // Suspended Brass & Herb Rack floating majestically over the Monolith!
-      rackG.position.set(wx(554), 7.1, wz(440));
+      rackG.position.set(wx(596), 7.1, wz(450));
       for (const rx of [-3.6, 3.6]) {
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.1, 8), mats.brass);
         rod.position.set(rx, 2.05, 0); rackG.add(rod);
@@ -636,7 +659,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       // 4. BOTTOM ALCOVE: FLOOR-TO-CEILING ESPRESSO, WINE & BAKEHOUSE WALL
       // Glowing Twin Double Ovens + Wine Tower + Fluted Emerald Integrated Fridge + Marble Espresso Bar
       __n = root.children.length;
-      const ovG = new THREE.Group(); ovG.position.set(wx(216), 0, wz(644)); ovG.rotation.y = Math.PI;
+      const ovG = new THREE.Group(); ovG.position.set(wx(305), 0, wz(652)); ovG.rotation.y = Math.PI;
       box(len(86), 8.6, len(68), mats.walnut, 0, 4.3, 0, ovG);
       box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 5.2, len(34) + 0.01, ovG, false);
       box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 2.8, len(34) + 0.01, ovG, false);
@@ -651,24 +674,29 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       root.add(ovG);
       __tag('ovens');
 
-      // Backlit Glass Wine & Sourdough Proofing Tower between Ovens & Fridge
+      // Laundry closet in the old pantry: stacked washer and dryer behind walnut doors
       __n = root.children.length;
-      const wineG = new THREE.Group(); wineG.position.set(wx(282), 0, wz(645));
-      box(len(42), 8.6, len(68), mats.walnut, 0, 4.3, 0, wineG);
-      box(len(34), 7.4, 0.08, mats.warmGlow, 0, 4.2, -len(29), wineG, false);
-      for (let sy = 1.6; sy <= 7.2; sy += 1.3) {
-        box(len(34), 0.06, len(48), mats.brass, 0, sy, 0, wineG, false);
-        const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 10), mats.wineBottle);
-        bt.position.set(-0.22, sy + 0.36, -0.35); wineG.add(bt);
-        const bt2 = bt.clone(); bt2.position.x = 0.22; wineG.add(bt2);
+      const laundryG = new THREE.Group(); laundryG.position.set(wx(217), 0, wz(618)); laundryG.rotation.y = Math.PI;
+      box(len(90), 1.4, len(66), mats.walnut, 0, 7.9, -len(34), laundryG);
+      for (const s of [-1, 1]) box(len(3), 7.2, len(66), mats.walnut, s * len(43.5), 3.6, -len(34), laundryG);
+      const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.35 });
+      for (const wy of [1.68, 4.93]) {
+        box(len(76), 3.2, len(76), white, 0, wy, -len(44), laundryG);
+        const port = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 28), mats.blackGlass);
+        port.rotation.x = Math.PI / 2; port.position.set(0, wy - 0.1, -len(5)); laundryG.add(port);
       }
-      box(len(36), 7.6, 0.05, mats.glass, 0, 4.2, -len(34.5), wineG, false);
-      root.add(wineG);
-      __tag('tall');
+      const lauDoors = [-1, 1].map(s => {
+        const d = new THREE.Group(); d.position.set(s * len(45), 0, 0);
+        box(len(44), 7.1, len(4), mats.walnut, -s * len(22.3), 3.6, len(1), d);
+        box(0.08, 2.2, 0.14, mats.brass, -s * len(39), 3.6, len(5), d, false);
+        laundryG.add(d); return d;
+      });
+      root.add(laundryG);
+      __tag('laundry');
 
       // Fluted Emerald Integrated 36" Fridge
       __n = root.children.length;
-      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(356), 0, wz(646)); fridgeG.rotation.y = Math.PI;
+      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(434), 0, wz(214));
       box(len(100), 6.5, len(60), mats.emeraldSolid, 0, 3.25, -len(2), fridgeG);
       box(len(94), 6.0, 0.08, mats.warmGlow, 0, 3.2, len(28.5), fridgeG, false);
       const frLeftDoorG = new THREE.Group(); frLeftDoorG.position.set(-len(50), 0, len(30));
@@ -680,18 +708,25 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(0.08, 2.6, 0.14, mats.brass, -len(43), 3.6, len(5.5), frRightDoorG);
       fridgeG.add(frRightDoorG);
       root.add(fridgeG);
-      box(len(104), 2.1, len(68), mats.walnut, wx(356), 7.55, wz(645));
+      box(len(102), 2.1, len(68), mats.walnut, wx(434), 7.55, wz(214));
       __tag('fridge');
 
-      // Viola Marble Espresso & Landing Bar on east side of alcove
+      // Espresso bar beside the ovens, also the landing counter for hot trays, with a lit wine cabinet above
       __n = root.children.length;
-      box(len(48), 2.92, len(68), mats.emerald, wx(430), 1.46, wz(645));
-      box(len(50), 0.18, len(72), mats.viola, wx(430), 2.99, wz(645));
-      box(len(28), 0.9, len(26), mats.brass, wx(430), 3.52, wz(652)); // Sculptural brass espresso machine
+      box(len(52), 2.92, len(66), mats.emerald, wx(374), 1.46, wz(652));
+      box(len(52), 0.18, len(69), mats.viola, wx(374), 2.99, wz(650.5));
+      box(len(28), 0.9, len(26), mats.brass, wx(374), 3.52, wz(664)); // Sculptural brass espresso machine
       __tag('coffee');
       __n = root.children.length;
-      box(len(48), 2.8, len(36), mats.walnut, wx(430), 6.8, wz(662));
-      __tag('uppers');
+      const wineG = new THREE.Group(); wineG.position.set(wx(374), 0, wz(666));
+      box(len(52), 3.4, len(36), mats.walnut, 0, 6.9, 0, wineG);
+      box(len(44), 3.0, 0.05, mats.warmGlow, 0, 6.9, -len(18.6), wineG, false);
+      for (const sy of [5.6, 6.6, 7.6]) {
+        box(len(44), 0.05, 0.16, mats.brass, 0, sy, -len(21), wineG, false);
+        for (const bx of [-0.4, 0, 0.4]) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 10), mats.wineBottle); bt.position.set(bx, sy + 0.33, -len(21.5)); wineG.add(bt); }
+      }
+      root.add(wineG);
+      __tag('tall');
 
       // 5. VAULTED WALNUT SLAT CEILING + GLOWING SKYLIGHT ATRIUM
       const cM = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.24, bevelEnabled: false }), mats.ceilWalnut);
@@ -701,6 +736,9 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       // Giant glowing skylight atrium over the Monolith island & conservatory!
       const skyM = new THREE.Mesh(new THREE.PlaneGeometry(len(390), len(195)), mats.skyGlow);
       skyM.rotation.x = Math.PI / 2; skyM.position.set(wx(535), H - 0.04, wz(375)); ceilG.add(skyM);
+      const roofM = new THREE.Mesh(new THREE.PlaneGeometry(len(180), len(355)), mats.skyGlow);
+      roofM.rotation.x = Math.PI / 2; roofM.position.set(wx(168), H - 0.04, wz(361)); ceilG.add(roofM);
+      for (let ry = 235; ry <= 485; ry += 62) box(len(186), 0.2, 0.12, mats.steelDark, wx(168), H - 0.12, wz(ry), ceilG, false, false);
       for (let bx = 370; bx <= 700; bx += 55) {
         box(0.18, 0.34, len(200), mats.walnut, wx(bx), H - 0.16, wz(375), ceilG, false, false);
       }
@@ -712,7 +750,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       scene.add(sun);
       const fill = new THREE.DirectionalLight(0xe4eeff, 0.48); fill.position.set(18, 14, 18); scene.add(fill);
       const pSky = new THREE.PointLight(0xfff8ec, 0.85, 30, 1.3); pSky.position.set(wx(540), 9.6, wz(385)); scene.add(pSky);
-      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(554), 5.6, wz(440)); scene.add(pRack);
+      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(596), 5.6, wz(440)); scene.add(pRack);
       const pAlcove = new THREE.PointLight(0xffc970, 0.65, 18, 1.5); pAlcove.position.set(wx(300), 6.2, wz(590)); scene.add(pAlcove);
 
       // 7. STYLIZED BAKER AVATAR (for 3rd-Person Scale Check)
@@ -743,12 +781,13 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       // 8. STREET VIEW HOTSPOTS
       const HOTSPOTS = [
         { id: 'atrium',  label: 'Atrium View',     sx: 925, sy: 510, yaw:  1.28 },
-        { id: 'mixer',   label: 'Monolith Mixer',  sx: 410, sy: 345, yaw: -2.42 },
-        { id: 'garden',  label: 'Conservatory',    sx: 235, sy: 435, yaw: -1.42 },
-        { id: 'range',   label: 'Hearth Range',    sx: 615, sy: 325, yaw:  0.10 },
-        { id: 'wine',    label: 'Wine & Ovens',    sx: 320, sy: 555, yaw:  3.05 },
-        { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 600, yaw:  0.05 },
-        { id: 'sink',    label: 'Sink Corner',     sx: 770, sy: 325, yaw: -1.35 }
+        { id: 'mixer',   label: 'Monolith Mixer',  sx: 385, sy: 350, yaw: -2.42 },
+        { id: 'garden',  label: 'Glass Dining',    sx: 372, sy: 545, yaw:  0.95 },
+        { id: 'garage',  label: 'Garage Door',     sx: 330, sy: 385, yaw:  0.02 },
+        { id: 'range',   label: 'Hearth Range',    sx: 596, sy: 330, yaw:  0.05 },
+        { id: 'wine',    label: 'Laundry & Ovens', sx: 352, sy: 385, yaw:  2.89 },
+        { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 620, yaw:  0.05 },
+        { id: 'sink',    label: 'Sink Wall',       sx: 745, sy: 345, yaw: -0.15 }
       ];
 
       const hotspotGroup = new THREE.Group(); scene.add(hotspotGroup);
@@ -811,10 +850,9 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       updateZoneLabel();
 
       function clampPosition(x, z) {
-        let sx = Math.max(115, Math.min(1010, toSx(x)));
-        let sy = Math.max(258, Math.min(645, toSy(z)));
-        if (sx < 465 && sy > 578) sy = 578;
-        if (sx > 805 && sy < 365) sx = 805;
+        let sx = Math.max(145, Math.min(1010, toSx(x)));
+        let sy = Math.max(sx > 383 && sx < 900 ? 275 : 205, Math.min(680, toSy(z)));
+        if (sx < 425 && sy > 590) sy = 590;
         return [wx(sx), wz(sy)];
       }
 
@@ -939,20 +977,21 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         mctx.clearRect(0, 0, mm.width, mm.height);
         mctx.fillStyle = '#111a18'; mctx.fillRect(0, 0, mm.width, mm.height);
         mctx.beginPath();
-        const fp = [[165,285],[265,285],[265,175],[885,175],[885,365],[1010,365],[1010,610],[456,610],[456,692],[165,692],[165,548],[72,478],[72,355]];
+        const fp = [[72,175],[885,175],[885,262],[1010,262],[1010,695],[407,695],[407,692],[262,692],[262,710],[165,710],[165,548],[72,548]];
         mctx.moveTo(mx(fp[0][0]), my(fp[0][1]));
         for (let i = 1; i < fp.length; i++) mctx.lineTo(mx(fp[i][0]), my(fp[i][1]));
         mctx.closePath(); mctx.fillStyle = '#1f332c'; mctx.fill();
         mctx.strokeStyle = 'rgba(224,176,92,0.45)'; mctx.lineWidth = 2; mctx.stroke();
 
         const rct = (x1, y1, x2, y2, col) => { mctx.fillStyle = col; mctx.fillRect(mx(x1), my(y1), mx(x2) - mx(x1), my(y2) - my(y1)); };
-        rct(173, 610, 454, 682, '#5a3d2b'); // Wine/Oven/Fridge wall
-        rct(444, 179, 888, 255, '#1c5345'); // Back hearth line
-        rct(812, 255, 888, 360, '#1c5345'); // Sink leg
+        rct(172, 618, 400, 686, '#5a3d2b'); // Wine/Oven/Fridge wall
+        rct(383, 179, 881, 255, '#1c5345'); // Back hearth line
+        rct(277, 172, 373, 181, '#e0b05c'); // Garage door
+        mctx.fillStyle = '#9b542c'; mctx.beginPath(); mctx.arc(mx(194), my(410), 20, 0, Math.PI * 2); mctx.fill(); // Dining table
         // Pill monolith island
         mctx.fillStyle = '#b8873a';
         mctx.beginPath();
-        mctx.roundRect(mx(379), my(384), mx(729) - mx(379), my(496) - my(384), 22);
+        mctx.roundRect(mx(409), my(394), mx(783) - mx(409), my(518) - my(394), 22);
         mctx.fill();
 
         HOTSPOTS.forEach(h => {
@@ -984,8 +1023,9 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         ovBotDoorG.rotation.x = doorT * Math.PI * 0.48;
         frLeftDoorG.rotation.y = -doorT * 1.65;
         frRightDoorG.rotation.y = doorT * 1.65;
+        lauDoors[0].rotation.y = -doorT * 1.65; lauDoors[1].rotation.y = doorT * 1.65;
         dw1DoorG.rotation.x = doorT * Math.PI * 0.47;
-        dw2DoorG.rotation.x = -doorT * Math.PI * 0.47;
+        dw2DoorG.rotation.x = doorT * Math.PI * 0.47;
 
         const forward = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
         const strafe = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
@@ -1074,7 +1114,6 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         const s = e.data.state;
         if (s) {
           Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
-          FEAT.dw2.forEach(o => o.visible = s.dw && s.island);
           if (s.mixerUp !== mixerUp) mixerBtn.click();
           document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
           if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }
