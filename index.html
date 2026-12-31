@@ -39,8 +39,10 @@ dt,dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}dt{color:var(--sof
 ul{margin:0;padding-left:18px}li{margin-bottom:6px}
 .check{background:#fdf1ea;border-top:3px solid var(--flag);padding:14px 16px;margin-top:24px}.check h3{margin-top:0}
 .jump{border:1px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;border-radius:6px;padding:10px 16px;margin-top:16px}
-#note{margin-top:28px;border-top:3px solid var(--teal);padding-top:16px}#note h3{margin-top:0}#note[hidden],.jump[hidden]{display:none}
-#note label{display:block;font-weight:700;margin:12px 0 4px}#note label i{font-weight:400;font-style:normal;color:var(--soft)}
+#talk{margin-top:28px;border-top:3px solid var(--teal);padding-top:16px}#talk h3{margin-top:0}#talk[hidden],.jump[hidden]{display:none}
+#talk h4{font-size:15px;margin:22px 0 4px}#list{list-style:none;margin:0;padding:0}#list li{border-top:1px solid var(--line);padding:12px 0;margin:0;overflow-wrap:anywhere}
+#list p{white-space:pre-wrap;margin:4px 0}#list time{color:var(--soft);font-size:13px;margin-left:8px}#list button{border:0;background:none;color:var(--teal);text-decoration:underline;padding:6px 16px 6px 0}#list .del{color:var(--flag)}
+#note label{display:block;font-weight:700;margin:12px 0 4px}
 #note input:not([type=checkbox]),#note textarea{width:100%;font:16px/1.4 Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;border:1px solid #7d8a93;border-radius:6px;padding:10px 12px}#note textarea{min-height:120px;resize:vertical}
 #note .trap{display:none}#note small{display:block;color:var(--soft);font-size:13px;margin-top:10px}
 #send{border:0;border-radius:6px;background:var(--teal);color:#fff;font-weight:700;padding:12px 20px;margin-top:14px}#send:disabled{background:#6d7a83;cursor:default}
@@ -65,23 +67,27 @@ ul{margin:0;padding-left:18px}li{margin-bottom:6px}
 <main><div id="wait">Loading the 3D model…</div><iframe id="view" title="3D kitchen model"></iframe></main>
 <aside>
   <div id="about" aria-live="polite"></div>
-  <button class="jump" id="jump" type="button" hidden>Leave a note</button>
+  <button class="jump" id="jump" type="button" hidden>Comments</button>
   <div class="head"><h3>Show or hide</h3><button id="reset" type="button">Reset switches</button></div>
   <div id="feats"></div>
   <h3>View</h3>
   <div id="views"></div>
   <div class="check"><h3>Check before pricing</h3><ul id="checks"></ul></div>
-  <form id="note" hidden>
-    <h3>Leave a note for the homeowner</h3>
-    <p id="about-note"></p>
-    <label for="n-text">Your note</label><textarea id="n-text" name="note" required maxlength="4000"></textarea>
-    <label for="n-name">Name</label><input id="n-name" name="name" required maxlength="100" autocomplete="name">
-    <label for="n-contact">Email or phone <i>(optional)</i></label><input id="n-contact" name="contact" maxlength="150">
-    <input class="trap" type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true">
-    <button id="send" type="submit">Send note</button>
-    <p id="sent" role="status"></p>
-    <small>Notes go to the homeowner by email through Web3Forms. They are not shown on this page.</small>
-  </form>
+  <section id="talk" hidden>
+    <h3>Comments</h3>
+    <p id="list-note" role="status"></p>
+    <ol id="list"></ol>
+    <form id="note">
+      <h4>Add a comment</h4>
+      <p id="about-note"></p>
+      <label for="n-text">Comment</label><textarea id="n-text" name="note" required maxlength="2000"></textarea>
+      <label for="n-name">Name</label><input id="n-name" name="name" required maxlength="60" autocomplete="name">
+      <input class="trap" type="checkbox" name="trap" tabindex="-1" aria-hidden="true">
+      <small>Everyone with this link can read your comment and name.</small>
+      <button id="send" type="submit">Post comment</button>
+      <p id="sent" role="status"></p>
+    </form>
+  </section>
 </aside>
 <script>
 // [key, label, on by default]. A key missing from an option's list is not offered there.
@@ -126,7 +132,7 @@ const OPTIONS = [
     labels: { cooktop: 'Range and microwave', dw: 'Dishwasher', stools: 'Plants and trash can', column: ['Existing column', true] },
     checks: ['The column stays. Is anything in the peninsula or its raised bar wall structural? Unknown.', 'The sink and dishwasher sit on opposite sides of the walk-through, so water and drain lines need a route under the floor.', 'The sink shrinks from about 30″ to 24″ to fit beside the walk-through.', 'The island is 36″ from the desk but only 19″ from the laundry wall.', 'Island wiring: the existing island has an outlet, so its power has to move with it.'] }
 ];
-const NOTE_KEY = ''; // Web3Forms access key (made to be public). The form stays hidden while this is empty.
+const COMMENTS = ''; // web address of the comment store (tools/comments.gs). Comments stay hidden while this is empty.
 const $ = id => document.getElementById(id), frame = $('view');
 const chosen = {}; // only switches the visitor has touched; shared by every option
 let at = 2, cam = null, loaded = false;
@@ -169,7 +175,7 @@ function about() {
   h.textContent = o.name; p.textContent = o.text;
   for (const [a, b] of o.facts) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; dl.append(t, d); }
   $('about').replaceChildren(h, p, dl);
-  $('about-note').textContent = 'It will include a link to what you have on screen, currently ' + o.tab.replace('Existing', 'the existing kitchen') + '.';
+  $('about-note').textContent = 'It will link to what you have on screen, currently ' + o.tab.replace('Existing', 'the existing kitchen') + '.';
   $('checks').replaceChildren(...['All sizes come from 3D models, not site measurements. Please field-measure.', ...o.checks].map(c => { const li = document.createElement('li'); li.textContent = c; return li; }));
 }
 let askId = 0;
@@ -200,30 +206,64 @@ addEventListener('message', e => {
 OPTIONS.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.tab; b.onclick = () => { if (i !== at) show(i); }; $('tabs').append(b); });
 $('prev').onclick = () => show(at - 1); $('next').onclick = () => show(at + 1);
 $('reset').onclick = () => { for (const k in chosen) delete chosen[k]; draw(); send(); };
-if (NOTE_KEY) $('note').hidden = $('jump').hidden = false;
-$('jump').onclick = () => { $('n-text').focus({ preventScroll: true }); $('note').scrollIntoView(); };
-// On phones the model stops sticking to the top while a note is written, so it doesn't cover the form.
-$('note').addEventListener('focusin', () => document.body.classList.add('writing'));
-addEventListener('click', e => { if (!e.target.closest('#note, #jump')) document.body.classList.remove('writing'); });
+$('jump').onclick = () => { $('talk').scrollIntoView(); document.body.classList.add('writing'); };
+// On phones the model stops sticking to the top while someone reads or writes comments, so it doesn't cover them.
+$('talk').addEventListener('focusin', () => document.body.classList.add('writing'));
+addEventListener('click', e => { if (!e.target.closest('#talk, #jump')) document.body.classList.remove('writing'); });
+
+function readView(text) { // "show=option2&on=column&off=pen" -> option number and switches; anything unknown is ignored
+  const q = new URLSearchParams(text), set = {};
+  for (const [name, v] of [['on', true], ['off', false]]) for (const k of (q.get(name) || '').split('.')) if (Object.hasOwn(FEATS, k) || Object.hasOwn(VIEWS, k)) set[k] = v;
+  return { n: OPTIONS.findIndex(o => o.id === q.get('show')), set };
+}
+let ownerKey = new URLSearchParams(location.hash.slice(1)).get('manage'); // only in the homeowner's private link
+try { if (ownerKey) localStorage.setItem('kitchenOwner', ownerKey); else ownerKey = localStorage.getItem('kitchenOwner'); } catch {}
+async function store(body) { // text/plain keeps this a simple request, which the store needs
+  const r = await fetch(COMMENTS, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) } : {});
+  const d = await r.json(); if (!d.ok) throw new Error(d.error); return d.comments;
+}
+function listComments(all) {
+  const make = (t, text, cls) => { const e = document.createElement(t); e.textContent = text; if (cls) e.className = cls; return e; };
+  $('jump').textContent = all.length ? 'Comments (' + all.length + ')' : 'Leave a comment';
+  $('list-note').textContent = all.length ? '' : 'No comments yet.';
+  $('list').replaceChildren(...all.map(c => {
+    const li = document.createElement('li'), when = make('time', new Date(c.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })), v = readView(c.view);
+    li.append(make('strong', c.name), when, make('p', c.text));
+    if (v.n >= 0) {
+      const b = make('button', 'Show this view: ' + OPTIONS[v.n].tab); b.type = 'button';
+      b.onclick = () => { for (const k in chosen) delete chosen[k]; Object.assign(chosen, v.set); document.body.classList.remove('writing'); scrollTo(0, 0); if (v.n === at) { draw(); send(); } else show(v.n); };
+      li.append(b);
+    }
+    if (ownerKey) {
+      const x = make('button', 'Remove', 'del'); x.type = 'button';
+      x.onclick = async () => {
+        if (x.textContent !== 'Remove for everyone?') { x.textContent = 'Remove for everyone?'; return; }
+        x.disabled = true; x.textContent = 'Removing…';
+        try { listComments(await store({ remove: c.id, key: ownerKey })); } catch (e) { x.disabled = false; x.textContent = e.message === 'key' ? 'Not removed: use your private link' : 'Not removed, try again'; }
+      };
+      li.append(x);
+    }
+    return li;
+  }));
+}
+async function loadComments() {
+  $('talk').hidden = $('jump').hidden = false; $('list-note').textContent = 'Loading comments…';
+  try { listComments(await store()); } catch { $('list-note').textContent = 'Comments could not be loaded. Reload the page to try again.'; }
+}
+if (COMMENTS) loadComments();
 $('note').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, say = (t, bad) => { $('sent').textContent = t; $('sent').className = bad ? 'bad' : ''; };
-  const note = f.note.value.trim(), name = f.elements.name.value.trim(), contact = f.contact.value.trim();
-  if (!note || !name) return say('Please add your note and your name.', true);
-  const data = { access_key: NOTE_KEY, subject: 'Kitchen note from ' + name + ': ' + OPTIONS[at].tab, from_name: 'Kitchen options page', name, message: note,
-    contact: contact || 'Not given', looking_at: OPTIONS[at].name, view_link: location.href, botcheck: f.botcheck.checked };
-  if (/^\S+@\S+\.\S+$/.test(contact)) data.email = contact; // lets the homeowner reply directly
-  $('send').disabled = true; say('Sending…');
-  try {
-    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
-    if (!r.ok) throw 0;
-    f.note.value = ''; say('Sent. Thank you.');
-  } catch { say('Your note was not sent. It is still here, so please try again.', true); }
+  const text = f.note.value.trim(), name = f.elements.name.value.trim();
+  if (!text || !name) return say('Please add your comment and your name.', true);
+  $('send').disabled = true; say('Posting…');
+  try { listComments(await store({ name, text, view: location.hash.slice(1), trap: f.trap.checked })); f.note.value = ''; say('Posted.'); }
+  catch (err) { say(err.message === 'full' ? 'The comment list is full, so this was not posted.' : 'Your comment was not posted. It is still here, so please try again in a few minutes.', true); }
   $('send').disabled = false;
 };
-const q = new URLSearchParams(location.hash.slice(1)), start = OPTIONS.findIndex(o => o.id === q.get('show'));
-for (const [name, v] of [['on', true], ['off', false]]) for (const k of (q.get(name) || '').split('.')) if (k in FEATS || k in VIEWS) chosen[k] = v;
-show(start < 0 ? 1 : start);
+const first = readView(location.hash.slice(1));
+Object.assign(chosen, first.set);
+show(first.n < 0 ? 1 : first.n);
 </script>
 </body>
 </html>
