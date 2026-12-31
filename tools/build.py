@@ -85,6 +85,7 @@ M['option6'] = dict(file='kitchen_redesign_option6_conservatory_3d.html', feats=
   'pantry': [("const pantryG = new THREE.Group(); root.add(pantryG);", None)],
   'oldwalls': [("const oldG = new THREE.Group()", None)],
   'cooktop': [("box(len(136), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
+  'filler': [("const fillerG = new THREE.Group(); root.add(fillerG);", None)],
   'uppers': [("for (const vx of [341, 437])", None)],
   'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(461)", "root.add(dw1DoorG);"), ("box(len(62), 2.35, 0.06, mats.blackGlass, wx(313)", "root.add(dw2DoorG);")],
   'sink': SINK, 'island': [("root.add(islG);", None)],

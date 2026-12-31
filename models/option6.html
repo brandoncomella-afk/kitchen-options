@@ -503,6 +503,20 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         pan.rotation.x = Math.PI / 2; pan.position.set(wx(px), 4.25, wz(187)); root.add(pan);
       }
       __tag('cooktop');
+      // Brass pot filler: folding wall-mounted tap, spout about 20" above the cooktop
+      __n = root.children.length;
+      const fillerG = new THREE.Group(); root.add(fillerG);
+      __tag('filler');
+      const pipe = (a, b, rr = 0.045) => {
+        const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, p.distanceTo(q), 14), mats.brass);
+        m.position.copy(p).add(q).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize()); m.castShadow = true; fillerG.add(m);
+      };
+      const fy = 5.2, fA = [wx(563), fy, wz(190)], fB = [wx(592), fy, wz(208)], fC = [wx(568), fy, wz(228)];
+      pipe([wx(563), fy, wz(182)], [wx(563), fy, wz(184.5)], 0.13); // wall plate
+      pipe([wx(563), fy, wz(182)], fA); pipe(fA, fB); pipe(fB, fC); pipe(fC, [fC[0], 4.78, fC[2]]);
+      pipe([fC[0], 4.84, fC[2]], [fC[0], 4.76, fC[2]], 0.06); // spout tip
+      for (const j of [fA, fB, fC]) pipe([j[0], fy - 0.08, j[2]], [j[0], fy + 0.08, j[2]], 0.07); // joints
+      for (const j of [fA, fC]) { pipe([j[0], fy + 0.08, j[2]], [j[0], fy + 0.17, j[2]], 0.025); pipe([j[0] - 0.12, fy + 0.18, j[2]], [j[0] + 0.12, fy + 0.18, j[2]], 0.025); } // two shut-off handles
       // Twin glowing backlit amber glass-front spice/display vitrines flanking hood
       __n = root.children.length;
       for (const vx of [341, 437]) {
