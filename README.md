@@ -1,6 +1,6 @@
 # Kitchen remodel options
 
-An interactive 3D page for comparing the existing kitchen with four remodel options. Switch options at the top, and show or hide features on the right.
+An interactive 3D page for comparing the existing kitchen with five remodel options. Switch options at the top, and show or hide features on the right.
 
 Sizes come from 3D models, not site measurements. Please field-measure before pricing or ordering.
 

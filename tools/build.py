@@ -64,6 +64,10 @@ M = {
   'dw': [("for (const dx of [620, 688])", "box(len(46), 0.06, 0.12, mats.brass, wx(dx)")],
   'sinkdoors': [("for (const dx of [743, 782])", "wx(dx === 743")]}),
 }
+# Option 5 is the existing kitchen with the entry walled off, a gap in the peninsula and the island in the nook
+M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feats=dict(M['existing']['feats'],
+  newwall=[("addPrism([[486, 602.5]", None)],
+  pen=M['existing']['feats']['pen'] + [("addPrism([[621.5, 571.5], [652, 602.5], [590.5", "addPrism([[621.5, 571.5], [652, 602.5], [589")]))
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
 CSS = """<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
 @media(max-width:640px){.measure-label{font-size:10px!important;padding:2px 6px!important}}
@@ -126,6 +130,7 @@ EXTRA = {
           propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
  'option2': """        const special = s => { press('toggle-dims-btn', !!s.dims, dimG.visible); press('toggle-garage-btn', !!s.mixerUp, mixerUp); propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
 }
+EXTRA['option5'] = EXTRA['existing']
 SHELF_OUT = "        sinkG.children.filter(o => o.position.y > 5).forEach(o => { root.attach(o); FEAT.uppers.push(o); }); // shelf stays when the sink is off\n"
 EXTRA['option3'] = SHELF_OUT + EXTRA['option2']
 EXTRA['option4'] = EXTRA['option2'].replace("press('toggle-garage", "setTri(!!s.triangle); set('sinkdoors', s.pen); press('toggle-garage").replace("press('toggle-dims-btn', !!s.dims, dimG.visible);", "press('toggle-dims-btn', !!s.dims && !s.triangle, dimG.visible);")
@@ -158,8 +163,8 @@ for name, m in M.items():
         assert t.count(a) == 1, (name, a, t.count(a)); t = t.replace(a, b)
     decl = re.search(rf"^.*const {root} = new THREE\.Group\(\);.*$", t, re.M).group(0)
     one(decl, decl + f"\n      const FEAT = {{}}; let __n = 0; const __tag = f => (FEAT[f] = FEAT[f] || []).push(...{root}.children.slice(__n));")
-    hook = HOOK.replace('__EX__', 'true' if name == 'existing' else 'false').replace('__EXTRA__', EXTRA[name])
-    one("\n      animate();\n    })();", "\n      animate();\n" + ('' if name == 'existing' else COLUMN) + hook + "    })();")
+    hook = HOOK.replace('__EX__', 'true' if name in ('existing', 'option5') else 'false').replace('__EXTRA__', EXTRA[name])
+    one("\n      animate();\n    })();", "\n      animate();\n" + ('' if name in ('existing', 'option5') else COLUMN) + hook + "    })();")
     one('</head>', CSS + '\n</head>')
     (out / f'{name}.html').write_text(t)
     print(name, 'ok')
