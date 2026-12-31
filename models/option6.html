@@ -506,10 +506,10 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(len(35), 3.0, 0.06, mats.warmGlow, wx(850.5), 6.4, wz(302), root, false);
       __tag('uppers');
 
-      // 3. HERO CENTERPIECE: 13' 6" CAPSULE / STADIUM "MONOLITH" ISLAND
-      // Runs across the heart of the newly opened floor (sx: 375..815, sy: 428)
-      const islG = new THREE.Group(); islG.position.set(wx(595), 0, wz(440));
-      const islLen = len(320), islD = len(112), rad = islD / 2;
+      // 3. HERO CENTERPIECE: 10' 3" CAPSULE / STADIUM "MONOLITH" ISLAND
+      // Runs across the heart of the newly opened floor (sx: 379..729, sy: 440); right end stops 36" from the sink counter
+      const islG = new THREE.Group(); islG.position.set(wx(554), 0, wz(440));
+      const islLen = len(238), islD = len(112), rad = islD / 2;
       // Fluted emerald curved base
       box(islLen, 2.92, islD - 0.5, mats.emerald, 0, 1.46, -0.15, islG);
       const endL = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.25, rad - 0.25, 2.92, 28), mats.emerald);
@@ -587,8 +587,8 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // DW #2 tucked cleanly on north face of island
       __n = root.children.length;
-      box(len(62), 2.35, 0.06, mats.blackGlass, wx(675), 1.42, wz(387.5), root, false);
-      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(675), 0.22, wz(386.5));
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(636), 1.42, wz(387.5), root, false);
+      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(636), 0.22, wz(386.5));
       box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw2DoorG);
       box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, -0.07, dw2DoorG, false);
       root.add(dw2DoorG);
@@ -599,7 +599,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       __tag('island');
 
       // 5 Cognac-Leather & Brass Counter Stools curving around the Monolith overhang!
-      const stoolCoords = [[455, 515], [525, 520], [595, 522], [665, 520], [735, 515]];
+      const stoolCoords = [[455, 515], [518, 520], [581, 522], [644, 520], [707, 515]];
       __n = root.children.length;
       stoolCoords.forEach(([sx, sy]) => {
         const st = new THREE.Group(); st.position.set(wx(sx), 0, wz(sy));
@@ -614,7 +614,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       __tag('stools');
 
       // Suspended Brass & Herb Rack floating majestically over the Monolith!
-      rackG.position.set(wx(595), 7.1, wz(440));
+      rackG.position.set(wx(554), 7.1, wz(440));
       for (const rx of [-3.6, 3.6]) {
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.1, 8), mats.brass);
         rod.position.set(rx, 2.05, 0); rackG.add(rod);
@@ -712,7 +712,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       scene.add(sun);
       const fill = new THREE.DirectionalLight(0xe4eeff, 0.48); fill.position.set(18, 14, 18); scene.add(fill);
       const pSky = new THREE.PointLight(0xfff8ec, 0.85, 30, 1.3); pSky.position.set(wx(540), 9.6, wz(385)); scene.add(pSky);
-      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(595), 5.6, wz(440)); scene.add(pRack);
+      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(554), 5.6, wz(440)); scene.add(pRack);
       const pAlcove = new THREE.PointLight(0xffc970, 0.65, 18, 1.5); pAlcove.position.set(wx(300), 6.2, wz(590)); scene.add(pAlcove);
 
       // 7. STYLIZED BAKER AVATAR (for 3rd-Person Scale Check)
@@ -952,7 +952,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         // Pill monolith island
         mctx.fillStyle = '#b8873a';
         mctx.beginPath();
-        mctx.roundRect(mx(382), my(384), mx(808) - mx(382), my(496) - my(384), 22);
+        mctx.roundRect(mx(379), my(384), mx(729) - mx(379), my(496) - my(384), 22);
         mctx.fill();
 
         HOTSPOTS.forEach(h => {

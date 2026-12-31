@@ -84,7 +84,7 @@ M['option6'] = dict(file='kitchen_redesign_option6_conservatory_3d.html', feats=
   'cooktop': [("box(len(144), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
   'uppers': [("for (const vx of [496, 756])", None), ("box(len(34), 3.1, len(86), mats.walnut", "box(len(35), 3.0, 0.06, mats.warmGlow"), ("box(len(48), 2.8, len(36), mats.walnut", None)],
   'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(748)", "root.add(dw1DoorG);")],
-  'dw2': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(675)", "root.add(dw2DoorG);")],
+  'dw2': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(636)", "root.add(dw2DoorG);")],
   'sink': SINK, 'island': [("root.add(islG);", None)],
   'stools': [("stoolCoords.forEach(", "root.add(st);")],
   'ovens': OVEN, 'tall': [("const wineG = new THREE.Group()", "root.add(wineG);")],
