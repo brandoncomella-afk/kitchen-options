@@ -305,7 +305,7 @@
 
   <div class="hud-title">
     <h1>Option 5: Island Induction + Wall Ovens</h1>
-    <p>8' 4" island with hidden induction, double ovens, coffee maker, mixer lift, two dishwashers</p>
+    <p>8' 4" island with hidden induction, double ovens, coffee maker, pop-up mixer, two dishwashers</p>
   </div>
 
   <div class="hud-right">
@@ -821,29 +821,59 @@
       addWallSpan(486, 606, 486, 678, H, 0.44, mats.wall); // right side of the recess
       __tag('demo');
       // NEW: counter across the 5' 1" entry, joining the lower end of the peninsula
-      function addPrism(pts, h, y, mat) {
+      const graniteTop = mats.granite.clone();
+      graniteTop.map = mats.granite.map.clone(); graniteTop.map.wrapS = graniteTop.map.wrapT = THREE.MirroredRepeatWrapping; graniteTop.map.repeat.set(1, 1); graniteTop.map.needsUpdate = true;
+      function addPrism(pts, h, y, mat, hole) {
         const sh = new THREE.Shape();
         pts.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](wx(x), -wz(z)));
         sh.closePath();
+        if (hole) { const hp = new THREE.Path(); hole.forEach(([x, z], i) => hp[i ? 'lineTo' : 'moveTo'](wx(x), -wz(z))); hp.closePath(); sh.holes.push(hp); }
         const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false });
-        const uv = geo.attributes.uv, lo = [0, 1].map(k => Math.min(...pts.map(q => k ? -wz(q[1]) : wx(q[0]))));
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - lo[0]) / 5, (uv.getY(i) - lo[1]) / 5); // no texture seams
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4); // same origin for every top, so joints don't show
         const m = new THREE.Mesh(geo, mat);
         m.rotation.x = -Math.PI / 2; m.position.y = y; m.castShadow = true; m.receiveShadow = true;
         kitchenGroup.add(m);
       }
+      // Cabinet shell around the pop-up mixer lift
       __n = kitchenGroup.children.length;
-      const dw2Group = new THREE.Group();
-      dw2Group.position.set(wx(543), 1.44, wz(602)); dw2Group.rotation.y = Math.PI;
-      addBox(len(66), 2.86, len(66), mats.stainless, 0, 0, 0, dw2Group);
-      addBox(len(56), 0.08, 0.14, mats.nickel, 0, 1.15, len(35), dw2Group);
-      kitchenGroup.add(dw2Group);
-      addBox(len(14), 2.92, len(68), mats.cherry, wx(502.5), 1.46, wz(602));
-      addBox(len(37), 2.92, len(68), mats.cherry, wx(594.5), 1.46, wz(602));
+      addBox(len(3), 2.92, len(68), mats.cherry, wx(496.5), 1.46, wz(602));
+      addBox(len(72), 0.1, len(68), mats.blackAppliance, wx(534), 0.35, wz(602));
+      addBox(len(43), 2.92, len(68), mats.cherry, wx(591.5), 1.46, wz(602));
+      __n = kitchenGroup.children.length;
       addBox(len(119), 2.92, 0.05, mats.cherry, wx(554), 1.46, wz(637));
-      addPrism([[613, 568], [626, 568], [622, 572], [670, 622], [656, 636], [613, 636]], 2.92, 0, mats.cherry);
-      addPrism([[494, 566], [625.2, 566], [619.7, 571.5], [672, 623.8], [657.8, 638], [494, 638]], 0.14, 2.92, mats.granite);
       __tag('newcounter');
+      addPrism([[613, 568], [626, 568], [622, 572], [670, 622], [656, 636], [613, 636]], 2.92, 0, mats.cherry);
+      addPrism([[494, 566], [625.2, 566], [619.7, 571.5], [672, 623.8], [657.8, 638], [494, 638]], 0.14, 2.92, graniteTop, [[505, 577], [563, 577], [563, 629], [505, 629]]);
+      const liftPlug = addBox(len(58), 0.14, len(52), mats.granite, wx(534), 2.99, wz(603));
+      __tag('newcounter');
+      liftPlug.visible = false;
+      // Hidden mixer lift: lid opens toward the living room, mixer rises straight up through the counter
+      __n = kitchenGroup.children.length;
+      const liftGroup = new THREE.Group();
+      liftGroup.position.set(wx(534), 0, wz(603)); liftGroup.rotation.y = Math.PI; // front faces the kitchen
+      addBox(len(72), 0.32, 0.06, mats.cherryDark, 0, 0.16, len(33), liftGroup);
+      addCabDoor(len(71), 2.5, 0.06, 0, 1.6, len(35), 0, 'center', liftGroup);
+      const lid = new THREE.Group(); lid.position.set(0, 3.06, -len(26)); liftGroup.add(lid);
+      addBox(len(56), 0.12, len(50), mats.granite, 0, -0.06, len(26), lid);
+      const mixG = new THREE.Group(); liftGroup.add(mixG);
+      const mixMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.35 });
+      addBox(len(54), 0.1, len(48), mats.cherryDark, 0, -0.05, 0, mixG);
+      addBox(0.7, 0.14, 1.15, mixMat, 0, 0.07, 0, mixG);
+      addBox(0.5, 1.0, 0.42, mixMat, 0, 0.6, -0.34, mixG);
+      addBox(0.56, 0.42, 1.2, mixMat, 0, 1.25, 0.02, mixG);
+      const mixBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.55, 24), mats.stainless);
+      mixBowl.position.set(0, 0.47, 0.3); mixBowl.castShadow = true; mixG.add(mixBowl);
+      for (const sx of [-1, 1]) addBox(0.08, 2.3, 0.08, mats.stainless, sx * len(22), -1.25, -len(18), mixG, false);
+      let mixerUp = false, mixT = 0;
+      function poseMixer(t) {
+        mixG.visible = t > 0.02;
+        lid.rotation.x = -1.62 * Math.min(1, t * 2.5);
+        mixG.position.y = 1.0 + 2.04 * Math.max(0, (t - 0.25) / 0.75);
+      }
+      poseMixer(0);
+      kitchenGroup.add(liftGroup);
+      __tag('lift');
       // Pantry Room behind bottom-left door (sx: 165..318, sy: 610..710)
       addBox(len(155), 0.18, len(102), mats.tile, wx(242), -0.09, wz(660), kitchenGroup, false, true);
       addWallSpan(165, 610, 165, 710, H, 0.42, mats.wall); // left pantry wall
@@ -892,14 +922,6 @@
       kitchenGroup.add(coffeeGroup);
       __tag('coffee');
 
-      // Classical white column beyond diagonal peninsula
-      __n = kitchenGroup.children.length;
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 8.8, 24), mats.trim);
-      col.position.set(wx(888), 4.4, wz(488)); col.castShadow = true; col.receiveShadow = true;
-      kitchenGroup.add(col);
-      addBox(1.05, 0.32, 1.05, mats.trim, wx(888), 0.16, wz(488), kitchenGroup);
-      addBox(1.05, 0.38, 1.05, mats.trim, wx(888), 8.75, wz(488), kitchenGroup);
-      __tag('column');
 
       // ================================================================
       // 3. BACK WALL: LG FRIDGE + CHERRY CABINETS
@@ -923,7 +945,7 @@
       addBaseDrawerAndDoor(len(66), 2.92, len(68), wx(691), 1.46, wz(215), 0, 'right');
       addBaseDrawerAndDoor(len(88), 2.92, len(68), wx(768), 1.46, wz(215), 0, 'left');
       addBox(len(68), 2.92, len(68), mats.cherry, wx(846), 1.46, wz(215));
-      addBox(len(224), 0.14, len(72), mats.granite, wx(770), 2.99, wz(216));
+      addPrism([[658, 180.5], [880.5, 180.5], [880.5, 252], [658, 252]], 0.14, 2.92, graniteTop);
       addBox(len(224), 0.36, 0.08, mats.granite, wx(770), 3.22, wz(183));
       __tag('base');
       __n = kitchenGroup.children.length;
@@ -933,46 +955,21 @@
       __tag('uppers');
 
       // ================================================================
-      // 4. RIGHT WALL: MIXER LIFT + GE MICROWAVE
+      // 4. RIGHT WALL: SECOND DISHWASHER + GE MICROWAVE
       // ================================================================
-      // Range removed. Base cabinet with a swing-out mixer lift, counter runs straight across
-      __n = kitchenGroup.children.length;
-      const liftCab = new THREE.Group();
-      liftCab.position.set(wx(846), 0, wz(316)); liftCab.rotation.y = -Math.PI / 2;
-      addBox(len(82), 2.92, len(64), mats.cherry, 0, 1.46, -len(2), liftCab);
-      addBox(len(74), 2.3, 0.04, mats.blackAppliance, 0, 1.56, len(30) + 0.03, liftCab, false);
-      addBox(len(78), 0.14, len(72), mats.granite, 0, 2.99, 0, liftCab);
-      addBox(len(78), 0.36, 0.08, mats.granite, 0, 3.22, -len(32), liftCab);
-      const liftDoors = [-1, 1].map(sx => {
-        const piv = new THREE.Group(); piv.position.set(sx * len(40), 1.6, len(34));
-        addCabDoor(len(39), 2.45, 0.06, -sx * len(20), 0, 0, 0, sx < 0 ? 'right' : 'left', piv);
-        liftCab.add(piv); return piv;
-      });
-      const mixG = new THREE.Group(); liftCab.add(mixG);
-      const mixMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.35 });
-      addBox(len(56), 0.1, len(46), mats.cherryDark, 0, 0, 0, mixG);
-      addBox(0.7, 0.14, 1.15, mixMat, 0, 0.12, 0, mixG);
-      addBox(0.5, 1.0, 0.42, mixMat, 0, 0.65, -0.34, mixG);
-      addBox(0.56, 0.42, 1.2, mixMat, 0, 1.3, 0.02, mixG);
-      const mixBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.55, 24), mats.stainless);
-      mixBowl.position.set(0, 0.52, 0.3); mixBowl.castShadow = true; mixG.add(mixBowl);
-      const liftArms = [-1, 1].map(sx => { const a = addBox(0.08, 0.14, len(44), mats.stainless, sx * len(33), 2.2, len(44), liftCab, false); a.rotation.x = -0.6; return a; });
-      let mixerUp = false, mixT = 0;
-      function poseMixer(t) {
-        mixG.visible = t > 0.02; liftArms.forEach(a => a.visible = t > 0.5);
-        mixG.position.set(0, 0.55 + 2.4 * t, len(4) + len(58) * Math.sin(t * Math.PI / 2));
-        liftDoors.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * 1.75 * Math.min(1, t * 2.5));
-      }
-      poseMixer(0);
-      kitchenGroup.add(liftCab);
-      __tag('lift');
+      // Range removed: second dishwasher, close to the sink
+      const dw2Group = new THREE.Group();
+      dw2Group.position.set(wx(846), 1.44, wz(304)); dw2Group.rotation.y = -Math.PI / 2;
+      addBox(len(66), 2.86, len(66), mats.stainless, 0, 0, 0, dw2Group);
+      addBox(len(56), 0.08, 0.14, mats.nickel, 0, 1.15, len(35), dw2Group);
+      kitchenGroup.add(dw2Group);
 
       // Corner cabinets beside range
       __n = kitchenGroup.children.length;
-      addBox(len(68), 2.92, len(26), mats.cherry, wx(846), 1.46, wz(262));
-      addBox(len(72), 0.14, len(28), mats.granite, wx(846), 2.99, wz(262));
-      addBox(len(68), 2.92, len(28), mats.cherry, wx(846), 1.46, wz(370));
-      addBox(len(72), 0.14, len(32), mats.granite, wx(846), 2.99, wz(370));
+      addBox(len(68), 2.92, len(22), mats.cherry, wx(846), 1.46, wz(260));
+      addBaseDrawerAndDoor(len(45), 2.92, len(68), wx(846), 1.46, wz(360), -Math.PI / 2, 'right');
+      addBox(0.08, 0.36, len(133), mats.granite, wx(878.5), 3.22, wz(319));
+      addPrism([[810, 252], [880.5, 252], [880.5, 381.2], [810, 381.2]], 0.14, 2.92, graniteTop);
       __tag('base');
 
       // Over-the-range stainless steel & black GE microwave
@@ -1005,7 +1002,6 @@
       // Two pieces either side of a 36" (102 px) walk-through at local x = -185 .. -83
       // Upper piece: sink base and corner filler
       addDoubleDoorBase(len(82), 2.92, len(68), len(-42), 1.46, len(34), Math.PI, true, penGroup);
-      addBox(len(21), 2.92, len(68), mats.cherry, len(10), 1.46, len(34), penGroup);
 
       // Stainless Steel Dishwasher (local x = -208)
       const dwGroup = new THREE.Group();
@@ -1020,8 +1016,12 @@
       addBox(len(2.5), 2.92, len(68), mats.cherry, len(-186.5), 1.46, len(34), penGroup);
 
       // Peninsula granite countertop (36" high)
-      addBox(len(85), 0.14, len(74), mats.granite, len(-227.5), 2.99, len(35), penGroup);
-      addBox(len(105), 0.14, len(74), mats.granite, len(-30.5), 2.99, len(35), penGroup);
+            // Diagonal tops: joined to the right-wall counter, ending flush with the outer face of the wall
+      __n = kitchenGroup.children.length;
+      addPrism([[811.3, 382.7], [880, 382.7], [880, 386.5], [894, 386.5], [894, 396.2], [859.4, 430.8]], 2.92, 0, mats.cherry);
+      addPrism([[810, 381.2], [880.5, 381.2], [880.5, 386], [895.5, 386], [895.5, 400.3], [804.2, 491.6], [751.9, 439.3]], 0.14, 2.92, graniteTop);
+      addPrism([[619.7, 571.5], [679.8, 511.4], [732.1, 563.7], [672, 623.8]], 0.14, 2.92, graniteTop);
+      __tag('pen');
       // 24" single-bowl sink
       addBox(len(68), 0.06, len(40), mats.stainless, len(-42), 3.04, len(28), penGroup, false);
       addBox(len(56), 0.02, len(30), new THREE.MeshStandardMaterial({ color: 0x5f676f, roughness: 0.35, metalness: 0.6 }), len(-42), 3.075, len(28), penGroup, false);
@@ -1177,7 +1177,7 @@
         core:     { target: [wx(690), 1.6, wz(490)], radius: 12.5, theta: -2.1, phi: 0.85 },
         bay:      { target: [wx(300), 1.8, wz(430)], radius: 14, theta: 1.35, phi: 0.92 },
         desk:     { target: [wx(415), 3.0, wz(600)], radius: 10.5, theta: 2.75, phi: 1.05 },
-        mixer:    { target: [wx(820), 2.6, wz(316)], radius: 9.5, theta: -1.75, phi: 1.12 }
+        mixer:    { target: [wx(545), 2.8, wz(600)], radius: 9.5, theta: 2.45, phi: 0.95 }
       };
 
       function goToPreset(name) {
@@ -1301,6 +1301,12 @@
       }
       animate();
 
+      // Existing column, at its position in the existing-kitchen model (off unless switched on)
+      { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xd9480f, roughness: 0.6 });
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 8.8, 24), m); c.position.set(wx(888), 4.4, wz(488)); g.add(c);
+        for (const [h, y] of [[0.32, 0.16], [0.38, 8.75]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, h, 1.05), m); b.position.set(wx(888), y, wz(488)); g.add(b); }
+        g.visible = false; kitchenGroup.add(g); FEAT.column = [g]; }
+
       // ---- Viewer hook: messages from ../index.html switch features and carry the camera between options ----
       (function () {
         const EX = true, set = (k, on) => (FEAT[k] || []).forEach(o => o.visible = on);
@@ -1311,7 +1317,7 @@
         FEAT.dw = [dwGroup];
         // Sink bowls, rim and faucet are the 5th to 8th objects of the peninsula group
         FEAT.sink = penGroup.children.filter(o => o === faucet || (o.isMesh && Math.abs(o.position.z - len(28)) < 1e-6));
-        const special = s => { check('chk-mixer', !!s.mixerUp); check('chk-induction', !!s.cooktop); dw2Group.visible = !!s.dw && !!s.newcounter; check('chk-measures', !!s.dims); propsGroup.children.forEach(o => o.visible = o.position.x < wx(320) && o.position.z < wz(270) ? true : s.stools); };
+        const special = s => { check('chk-mixer', !!s.mixerUp); check('chk-induction', !!s.cooktop); dw2Group.visible = !!s.dw && !!s.base; liftPlug.visible = !!s.newcounter && !s.lift; check('chk-measures', !!s.dims); propsGroup.children.forEach(o => o.visible = o.position.x < wx(320) && o.position.z < wz(270) ? true : s.stools); };
         const apply = s => {
           Object.keys(FEAT).forEach(k => { if (k in s) set(k, s[k]); });
           special(s);

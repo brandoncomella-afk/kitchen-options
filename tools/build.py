@@ -67,12 +67,14 @@ M = {
 # Option 5 starts from the existing kitchen: island induction, wall ovens, mixer lift, counter across the entry, gap in the peninsula
 E = M['existing']['feats']
 M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feats=dict(
-  {k: E[k] for k in ('column', 'fridge', 'pen', 'island', 'base')},
+  {k: E[k] for k in ('fridge', 'island')},
   demo=[("addWallSpan(165, 610, 198, 610", "wx(401.5), 8.2 + (H - 8.2) / 2"), ("addWallSpan(486, 606, 486, 678", None), ("addPanelDoor(len(80), 6.75, wx(237)", None)],
-  newcounter=[("const dw2Group = new THREE.Group()", "addPrism([[494, 566]")],
+  base=[("addBaseDrawerAndDoor(len(66)", "addBox(len(224), 0.36, 0.08, mats.granite"), ("addBox(len(68), 2.92, len(22), mats.cherry", "addPrism([[810, 252]")],
+  pen=[("const penGroup = new THREE.Group()", "kitchenGroup.add(penGroup);"), ("addPrism([[811.3, 382.7]", "addPrism([[619.7, 571.5]")],
+  newcounter=[("addBox(len(3), 2.92, len(68)", "const liftPlug = addBox"), ("addBox(len(119), 2.92, 0.05", None)],
   ovens=[("const ovenGroup = new THREE.Group()", "kitchenGroup.add(ovenGroup);")],
   coffee=[("const coffeeGroup = new THREE.Group()", "kitchenGroup.add(coffeeGroup);")],
-  lift=[("const liftCab = new THREE.Group()", "kitchenGroup.add(liftCab);")],
+  lift=[("const liftGroup = new THREE.Group()", "kitchenGroup.add(liftGroup);")],
   uppers=E['uppers'], microwave=[("const mwGroup = new THREE.Group()", "kitchenGroup.add(mwGroup);")]))
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
 CSS = """<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
@@ -136,7 +138,7 @@ EXTRA = {
           propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
  'option2': """        const special = s => { press('toggle-dims-btn', !!s.dims, dimG.visible); press('toggle-garage-btn', !!s.mixerUp, mixerUp); propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
 }
-EXTRA['option5'] = EXTRA['existing'].replace("const special = s => {", "const special = s => { check('chk-mixer', !!s.mixerUp); check('chk-induction', !!s.cooktop); dw2Group.visible = !!s.dw && !!s.newcounter;")
+EXTRA['option5'] = EXTRA['existing'].replace("const special = s => {", "const special = s => { check('chk-mixer', !!s.mixerUp); check('chk-induction', !!s.cooktop); dw2Group.visible = !!s.dw && !!s.base; liftPlug.visible = !!s.newcounter && !s.lift;")
 SHELF_OUT = "        sinkG.children.filter(o => o.position.y > 5).forEach(o => { root.attach(o); FEAT.uppers.push(o); }); // shelf stays when the sink is off\n"
 EXTRA['option3'] = SHELF_OUT + EXTRA['option2']
 EXTRA['option4'] = EXTRA['option2'].replace("press('toggle-garage", "setTri(!!s.triangle); set('sinkdoors', s.pen); press('toggle-garage").replace("press('toggle-dims-btn', !!s.dims, dimG.visible);", "press('toggle-dims-btn', !!s.dims && !s.triangle, dimG.visible);")
@@ -170,7 +172,7 @@ for name, m in M.items():
     decl = re.search(rf"^.*const {root} = new THREE\.Group\(\);.*$", t, re.M).group(0)
     one(decl, decl + f"\n      const FEAT = {{}}; let __n = 0; const __tag = f => (FEAT[f] = FEAT[f] || []).push(...{root}.children.slice(__n));")
     hook = HOOK.replace('__EX__', 'true' if name in ('existing', 'option5') else 'false').replace('__EXTRA__', EXTRA[name])
-    one("\n      animate();\n    })();", "\n      animate();\n" + ('' if name in ('existing', 'option5') else COLUMN) + hook + "    })();")
+    one("\n      animate();\n    })();", "\n      animate();\n" + ('' if name == 'existing' else COLUMN.replace('root.add', root + '.add')) + hook + "    })();")
     one('</head>', CSS + '\n</head>')
     (out / f'{name}.html').write_text(t)
     print(name, 'ok')
