@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wild Concept: Glass Conservatory &amp; Monolith Kitchen (3D Street View)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #0e1312;
+      --panel: rgba(16, 24, 22, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f3ef;
+      --muted: #a6b0ab;
+      --accent: #b8873a;
+      --accent-hi: #e0b05c;
+      --emerald: #1c5345;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #canvas-container.dragging { cursor: grabbing; }
+    #canvas-container.pointer { cursor: pointer; }
+
+    .hud-left {
+      position: fixed; top: 14px; left: 14px; z-index: 25;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .title-card {
+      padding: 10px 13px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid rgba(224, 176, 92, 0.35); border-radius: 13px;
+      max-width: 242px;
+    }
+    .eyebrow {
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em;
+      color: var(--accent-hi); margin-bottom: 2px;
+    }
+    .title-card h1 { font-size: 13.5px; font-weight: 680; line-height: 1.25; }
+    .title-card p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .minimap-wrap {
+      pointer-events: auto;
+      padding: 6px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 13px;
+      width: 196px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+    .minimap-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: 4px; padding: 0 2px;
+    }
+    #minimap { display: block; width: 184px; height: 132px; border-radius: 8px; cursor: pointer; }
+
+    .hud-right {
+      position: fixed; top: 14px; right: 14px; z-index: 30;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+    }
+    .btn {
+      padding: 8px 12px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 11px;
+      color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .btn:hover { background: rgba(30, 44, 40, 0.94); }
+    .btn-accent { background: var(--accent); border-color: rgba(255, 255, 255, 0.25); color: #161108; }
+    .btn-accent:hover { background: var(--accent-hi); }
+    .panel {
+      width: 244px; padding: 13px;
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 13px;
+      display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .panel.hidden { display: none; }
+    .sec {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: 5px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .val-pill { color: var(--accent-hi); font-variant-numeric: tabular-nums; font-size: 10.5px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-hi); cursor: pointer; height: 4px; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; padding: 2px 0; cursor: pointer; user-select: none;
+    }
+    .toggle-row input { display: none; }
+    .switch {
+      position: relative; width: 34px; height: 19px;
+      background: rgba(255, 255, 255, 0.16); border-radius: 999px; transition: background .18s;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 15px; height: 15px; background: #fff; border-radius: 50%; transition: transform .18s;
+    }
+    .toggle-row input:checked + .switch { background: var(--accent); }
+    .toggle-row input:checked + .switch::after { transform: translateX(15px); }
+    .seg3 {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px;
+      background: rgba(255, 255, 255, 0.06); padding: 3px; border-radius: 9px;
+    }
+    .seg3 button {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 10.5px; font-weight: 600; padding: 6px 4px; border-radius: 7px; cursor: pointer;
+    }
+    .seg3 button.active { background: var(--accent); color: #161108; }
+
+    .spot-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 25; display: flex; gap: 4px; padding: 5px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      max-width: calc(100vw - 24px); overflow-x: auto;
+    }
+    .spot-btn {
+      border: 0; background: transparent; color: #eceae4;
+      font-size: 11.5px; font-weight: 500; padding: 7px 12px;
+      border-radius: 999px; white-space: nowrap; cursor: pointer; transition: background .15s;
+    }
+    .spot-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .spot-btn.active { background: var(--accent); color: #161108; font-weight: 650; }
+
+    .hint {
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 15; font-size: 11px; color: rgba(255, 255, 255, 0.88);
+      background: rgba(16, 24, 22, 0.65); padding: 4px 11px;
+      border-radius: 999px; pointer-events: none; white-space: nowrap;
+      border: 1px solid rgba(224, 176, 92, 0.25);
+    }
+
+    #hotspot-tip {
+      position: fixed; z-index: 40; pointer-events: none;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(184, 135, 58, 0.96); color: #161108;
+      font-size: 11.5px; font-weight: 700;
+      transform: translate(-50%, -140%);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      opacity: 0; transition: opacity .12s;
+    }
+    #hotspot-tip.visible { opacity: 1; }
+
+    .dpad {
+      display: none; position: fixed; bottom: 66px; left: 14px; z-index: 25;
+      grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(2, 36px); gap: 4px;
+    }
+    .dpad button {
+      border: 1px solid var(--border); background: var(--panel); color: #fff;
+      border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .dpad button:active { background: var(--accent); color: #161108; }
+    @media (max-width: 720px) {
+      .title-card p, .hint { display: none; }
+      .minimap-wrap { width: 144px; }
+      #minimap { width: 132px; height: 95px; }
+      .dpad { display: grid; }
+    }
+  </style>
+<style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
+.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
+button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
+@media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="hotspot-tip"></div>
+
+  <div class="hud-left">
+    <div class="title-card">
+      <div class="eyebrow">Wild Concept · Walls Demolished</div>
+      <h1>Glass Conservatory &amp; Monolith</h1>
+      <p id="zone-label">Atrium View · Eye 5' 6"</p>
+    </div>
+    <div class="minimap-wrap">
+      <div class="minimap-header"><span>Floor Minimap</span><span id="view-badge">1st Person</span></div>
+      <canvas id="minimap" width="368" height="264"></canvas>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <button id="toggle-avatar-btn" class="btn btn-accent" type="button">Switch to 3rd-Person Avatar</button>
+    <button id="toggle-mixer-btn" class="btn btn-accent" type="button">Tuck Spiral Mixer</button>
+    <button id="toggle-doors-btn" class="btn" type="button">Open Doors</button>
+    <button id="toggle-panel-btn" class="btn" type="button">Controls</button>
+    <div id="controls-panel" class="panel hidden">
+      <div>
+        <div class="sec"><span>Eye / Avatar Height</span><span id="height-val" class="val-pill">5' 6"</span></div>
+        <input id="height-slider" type="range" min="58" max="76" value="66" step="1" />
+      </div>
+      <div>
+        <div class="sec">Atmosphere</div>
+        <div class="seg3">
+          <button id="light-morning" class="active" type="button">Morning</button>
+          <button id="light-golden" type="button">Golden</button>
+          <button id="light-bistro" type="button">Bistro</button>
+        </div>
+      </div>
+      <div>
+        <div class="sec">Architecture</div>
+        <label class="toggle-row"><span>Skylight Canopy</span><input id="chk-ceiling" type="checkbox" checked /><span class="switch"></span></label>
+        <label class="toggle-row"><span>Floor Hotspots</span><input id="chk-hotspots" type="checkbox" checked /><span class="switch"></span></label>
+        <label class="toggle-row"><span>Overhead Herb Rack</span><input id="chk-rack" type="checkbox" checked /><span class="switch"></span></label>
+      </div>
+      <button id="reset-btn" class="btn" type="button" style="width:100%">Reset to Atrium View</button>
+    </div>
+  </div>
+
+  <div class="dpad" aria-label="Walk controls">
+    <span></span><button id="pad-w" type="button" aria-label="Walk forward">↑</button><span></span>
+    <button id="pad-a" type="button" aria-label="Walk left">←</button>
+    <button id="pad-s" type="button" aria-label="Walk backward">↓</button>
+    <button id="pad-d" type="button" aria-label="Walk right">→</button>
+  </div>
+
+  <div class="hint">Wing wall knocked down! Drag 360° · Click glowing gold rings · WASD / Arrows to walk</div>
+  <div class="spot-bar" id="spot-bar"></div>
+
+  <script>
+    (function () {
+      const S = 1 / 34, OX = 505, OY = 400;
+      const wx = sx => (sx - OX) * S;
+      const wz = sy => (sy - OY) * S;
+      const len = px => px * S;
+      const toSx = x => x / S + OX;
+      const toSy = z => z / S + OY;
+
+      const container = document.getElementById('canvas-container');
+      const tipEl = document.getElementById('hotspot-tip');
+      const zoneLabelEl = document.getElementById('zone-label');
+      const viewBadgeEl = document.getElementById('view-badge');
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdfe8e4);
+      scene.fog = new THREE.Fog(0xdfe8e4, 40, 95);
+
+      const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 170);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // Procedural Textures: Checkerboard Emerald/Cream Stone, Calacatta Viola Marble, Walnut, Oak, Brass
+      function makeCheckerTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d');
+        for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+          const dark = (r + col) % 2 === 0;
+          x.fillStyle = dark ? '#1f3e34' : '#efeae0';
+          x.fillRect(col * 128, r * 128, 128, 128);
+          x.strokeStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(130,115,96,0.16)';
+          x.lineWidth = 3;
+          x.strokeRect(col * 128 + 1.5, r * 128 + 1.5, 125, 125);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(0.30, 0.30);
+        return tex;
+      }
+      function makeViolaMarbleTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#f5f0ea'; x.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 11; i++) {
+          x.strokeStyle = i % 2 === 0 ? 'rgba(108,52,70,0.42)' : 'rgba(155,112,92,0.30)';
+          x.lineWidth = i % 3 === 0 ? 5 : 2.5;
+          x.beginPath();
+          const y0 = i * 48;
+          x.moveTo(0, y0);
+          x.bezierCurveTo(140, y0 + 38, 320, y0 - 32, 512, y0 + 22);
+          x.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); return tex;
+      }
+      function makeWalnutTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#5a3d2b'; x.fillRect(0, 0, 512, 512);
+        for (let r = 0; r < 14; r++) {
+          const d = ((r * 19) % 24) - 12;
+          x.fillStyle = `rgb(${90 + d},${61 + Math.floor(d * 0.7)},${43 + Math.floor(d * 0.5)})`;
+          x.fillRect(0, r * 36, 512, 34);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 2); return tex;
+      }
+      function makeOakFloorTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.fillStyle = '#cdb89c'; x.fillRect(0, 0, 512, 512);
+        for (let r = 0; r < 8; r++) {
+          const b = 198 + ((r * 11) % 16) - 8;
+          x.fillStyle = `rgb(${b + 12},${b},${b - 18})`; x.fillRect(0, r * 64 + 1, 512, 62);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 3); return tex;
+      }
+      function makeFlutedEmeraldTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const x = c.getContext('2d');
+        for (let i = 0; i < 32; i++) {
+          x.fillStyle = i % 2 === 0 ? '#18473a' : '#12382e';
+          x.fillRect(i * 8, 0, 8, 256);
+        }
+        const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1); return tex;
+      }
+
+      const mats = {
+        checker: new THREE.MeshStandardMaterial({ map: makeCheckerTex(), roughness: 0.34, metalness: 0.04 }),
+        woodFloor: new THREE.MeshStandardMaterial({ map: makeOakFloorTex(), roughness: 0.48 }),
+        wallPlaster: new THREE.MeshStandardMaterial({ color: 0xf1ece3, roughness: 0.90 }),
+        emerald: new THREE.MeshStandardMaterial({ map: makeFlutedEmeraldTex(), roughness: 0.42 }),
+        emeraldSolid: new THREE.MeshStandardMaterial({ color: 0x163d33, roughness: 0.45 }),
+        walnut: new THREE.MeshStandardMaterial({ map: makeWalnutTex(), roughness: 0.46 }),
+        viola: new THREE.MeshStandardMaterial({ map: makeViolaMarbleTex(), roughness: 0.14, metalness: 0.06 }),
+        brass: new THREE.MeshStandardMaterial({ color: 0xd0a24c, roughness: 0.25, metalness: 0.86 }),
+        steelDark: new THREE.MeshStandardMaterial({ color: 0x1c2120, roughness: 0.38, metalness: 0.72 }),
+        stainless: new THREE.MeshStandardMaterial({ color: 0xd0d5db, roughness: 0.22, metalness: 0.85 }),
+        blackGlass: new THREE.MeshStandardMaterial({ color: 0x0f1317, roughness: 0.08, metalness: 0.7 }),
+        cognac: new THREE.MeshStandardMaterial({ color: 0x9b542c, roughness: 0.52 }),
+        glass: new THREE.MeshPhysicalMaterial({ color: 0xdff5ef, transparent: true, opacity: 0.24, roughness: 0.04, side: THREE.DoubleSide }),
+        skyGlow: new THREE.MeshBasicMaterial({ color: 0xf7fbff, side: THREE.DoubleSide }),
+        warmGlow: new THREE.MeshStandardMaterial({ color: 0xfff3da, emissive: 0xffc86f, emissiveIntensity: 0.95 }),
+        ovenGlow: new THREE.MeshBasicMaterial({ color: 0xffa83f }),
+        herb: new THREE.MeshStandardMaterial({ color: 0x3b7a44, roughness: 0.85 }),
+        herbLight: new THREE.MeshStandardMaterial({ color: 0x5ca053, roughness: 0.82 }),
+        terracotta: new THREE.MeshStandardMaterial({ color: 0xb96845, roughness: 0.78 }),
+        bread: new THREE.MeshStandardMaterial({ color: 0xc28a49, roughness: 0.82 }),
+        wineBottle: new THREE.MeshStandardMaterial({ color: 0x2a4526, roughness: 0.22 }),
+        mixerRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.20, metalness: 0.28 }),
+        mixerBlack: new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.45 }),
+        btnGreen: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.3 }),
+        btnBlue: new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 }),
+        btnYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35 }),
+        btnStop: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25 }),
+        grass: new THREE.MeshStandardMaterial({ color: 0x819a66, roughness: 0.98 }),
+        amberGlow: new THREE.MeshBasicMaterial({ color: 0xf59e0b }),
+        ceilWalnut: new THREE.MeshStandardMaterial({ color: 0xeae3d8, roughness: 0.90, side: THREE.DoubleSide })
+      };
+
+      const root = new THREE.Group(); scene.add(root);
+      const FEAT = {}; let __n = 0; const __tag = f => (FEAT[f] = FEAT[f] || []).push(...root.children.slice(__n));
+      const ceilG = new THREE.Group(); scene.add(ceilG); ceilG.visible = true;
+      const rackG = new THREE.Group(); scene.add(rackG); rackG.visible = true;
+
+      function box(w, h, d, m, x, y, z, p = root, cast = true, recv = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = recv; p.add(mesh); return mesh;
+      }
+      function wallSpan(x1, y1, x2, y2, h, t = 0.42, m = mats.wallPlaster) {
+        const dx = wx(x2) - wx(x1), dz = wz(y2) - wz(y1), L = Math.hypot(dx, dz);
+        const mesh = box(L + t * 0.5, h, t, m, (wx(x1) + wx(x2)) / 2, h / 2, (wz(y1) + wz(y2)) / 2);
+        mesh.rotation.y = -Math.atan2(dz, dx); return mesh;
+      }
+      function steelWindowSpan(x1, y1, x2, y2, h, cols, rows) {
+        const dx = wx(x2) - wx(x1), dz = wz(y2) - wz(y1), L = Math.hypot(dx, dz);
+        const g = new THREE.Group();
+        g.position.set((wx(x1) + wx(x2)) / 2, 0, (wz(y1) + wz(y2)) / 2);
+        g.rotation.y = -Math.atan2(dz, dx);
+        // Low stone knee wall + floor-to-ceiling black steel conservatory mullions
+        box(L + 0.1, 1.35, 0.34, mats.emeraldSolid, 0, 0.675, 0, g);
+        box(L + 0.14, 0.14, 0.42, mats.viola, 0, 1.38, 0, g);
+        const winH = h - 1.5;
+        const gl = new THREE.Mesh(new THREE.PlaneGeometry(L, winH), mats.glass);
+        gl.position.set(0, 1.45 + winH / 2, 0); g.add(gl);
+        for (let c = 0; c <= cols; c++) {
+          box(0.09, winH, 0.14, mats.steelDark, -L / 2 + (c / cols) * L, 1.45 + winH / 2, 0, g);
+        }
+        for (let r = 0; r <= rows; r++) {
+          box(L, 0.08, 0.12, mats.steelDark, 0, 1.45 + (r / rows) * winH, 0, g);
+        }
+        root.add(g);
+      }
+
+      // 1. GRAND OPEN FLOORPRINT (WING WALL COMPLETELY DEMOLISHED!)
+      const H = 11.2;
+      const kPts = [[165,285],[265,285],[265,175],[885,175],[885,365],[610,610],[165,610],[165,548],[72,478],[72,355]];
+      const fShape = new THREE.Shape(); fShape.moveTo(wx(kPts[0][0]), -wz(kPts[0][1]));
+      for (let i = 1; i < kPts.length; i++) fShape.lineTo(wx(kPts[i][0]), -wz(kPts[i][1]));
+      fShape.closePath();
+      const tileMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.18, bevelEnabled: false }), mats.checker);
+      tileMesh.rotation.x = -Math.PI / 2; tileMesh.position.y = -0.18; tileMesh.receiveShadow = true; root.add(tileMesh);
+
+      // Continuous wide-plank oak into open hall / living room
+      box(len(620), 0.18, len(190), mats.woodFloor, wx(738), -0.1, wz(698), root, false, true);
+      box(len(220), 0.18, len(540), mats.woodFloor, wx(995), -0.1, wz(425), root, false, true);
+      const oakTri = new THREE.Shape(); oakTri.moveTo(wx(610), -wz(610)); oakTri.lineTo(wx(885), -wz(365)); oakTri.lineTo(wx(1105), -wz(365)); oakTri.lineTo(wx(1105), -wz(610)); oakTri.closePath();
+      const triM = new THREE.Mesh(new THREE.ExtrudeGeometry(oakTri, { depth: 0.18, bevelEnabled: false }), mats.woodFloor);
+      triM.rotation.x = -Math.PI / 2; triM.position.y = -0.19; triM.receiveShadow = true; root.add(triM);
+      // Brass inlay transition strip along open edge
+      box(len(14), 0.03, len(260), mats.brass, wx(458), 0.015, wz(605), root, false);
+
+      // Lush courtyard garden visible outside the demolished glass conservatory!
+      const garden = new THREE.Mesh(new THREE.PlaneGeometry(44, 48), mats.grass);
+      garden.rotation.x = -Math.PI / 2; garden.position.set(wx(-20), -0.35, wz(210)); scene.add(garden);
+      // Outdoor cypress / patio shrubs
+      for (const [tx, ty, r] of [[-10, 320, 1.3], [-20, 440, 1.6], [190, 95, 1.4], [340, 88, 1.2], [110, 215, 1.1]]) {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mats.herb);
+        bush.position.set(wx(tx), r * 0.9, wz(ty)); scene.add(bush);
+      }
+
+      // Perimeter Shell: WING WALL (sx 165..431, sy 285) IS KNOCKED DOWN!
+      // Replaced with dramatic steel-and-glass conservatory around the bay + NW corner!
+      wallSpan(431, 173, 892, 173, H);
+      wallSpan(888, 173, 888, 348, H, 0.44, mats.wallPlaster); // Open right side past sink!
+      // Full-height steel conservatory glass wrapping NW corner & bay window
+      __n = root.children.length;
+      steelWindowSpan(265, 173, 431, 173, H, 3, 4);
+      steelWindowSpan(265, 285, 265, 173, H, 2, 4);
+      steelWindowSpan(165, 285, 265, 285, H, 2, 4);
+      steelWindowSpan(165, 285, 72, 355, H, 2, 4);
+      steelWindowSpan(72, 355, 72, 478, H, 4, 4);
+      steelWindowSpan(72, 478, 165, 548, H, 2, 4);
+      __tag('glass');
+
+      // Recessed bottom alcove widened into floor-to-ceiling Bakehouse & Wine Theater Wall
+      box(len(294), 0.18, len(86), mats.checker, wx(310), -0.09, wz(652), root, false, true);
+      wallSpan(165, 548, 165, 692, H);
+      wallSpan(165, 692, 456, 692, H);
+      wallSpan(456, 610, 456, 692, H);
+      wallSpan(456, 610, 486, 610, H);
+
+      // Potted indoor olive tree in the wide-open glass conservatory corner!
+      __n = root.children.length;
+      const treeG = new THREE.Group(); treeG.position.set(wx(205), 0, wz(360));
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.48, 1.35, 16), mats.terracotta);
+      pot.position.y = 0.675; pot.castShadow = true; treeG.add(pot);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 10), mats.walnut);
+      trunk.position.y = 3.1; trunk.castShadow = true; treeG.add(trunk);
+      for (const [ox, oy, oz, rr] of [[0, 5.4, 0, 1.3], [-0.75, 4.9, 0.4, 0.95], [0.7, 5.1, -0.35, 1.0], [0.2, 6.0, 0.3, 0.85]]) {
+        const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 1), mats.herbLight);
+        lf.position.set(ox, oy, oz); lf.castShadow = true; treeG.add(lf);
+      }
+      root.add(treeG);
+      __tag('tree');
+
+      // 2. THEATER BACK WALL: 48" BRASS-FRAMED HEARTH HOOD + GLOWING DISPLAY VITRINES
+      // Full-height fluted emerald & Viola marble slab backsplash
+      box(len(450), 7.8, 0.10, mats.viola, wx(662), 6.2, wz(181), root, false, true);
+      // Base cabinets & Viola marble counters across back wall
+      __n = root.children.length;
+      box(len(442), 2.92, len(74), mats.emerald, wx(665), 1.46, wz(217));
+      box(len(446), 0.18, len(78), mats.viola, wx(665), 2.99, wz(217));
+      __tag('base');
+      // 48" wide induction + teppanyaki cooktop
+      __n = root.children.length;
+      box(len(144), 0.08, len(58), mats.blackGlass, wx(625), 3.09, wz(217));
+      for (const [bx, bz, br] of [[582,204,0.24],[624,204,0.32],[668,204,0.24],[582,229,0.22],[624,229,0.28],[668,229,0.22]]) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(br - 0.03, br, 24), mats.amberGlow);
+        ring.rotation.x = -Math.PI / 2; ring.position.set(wx(bx), 3.14, wz(bz)); root.add(ring);
+      }
+      // Sculptural curved smoked-walnut & brass hearth hood
+      box(len(158), 0.45, len(56), mats.brass, wx(625), 5.95, wz(212));
+      box(len(154), 3.6, len(48), mats.walnut, wx(625), 7.95, wz(208));
+      box(len(162), 0.14, len(52), mats.brass, wx(625), 9.75, wz(208));
+      // Brass pot rail + hanging copper/brass pans
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len(140), 12), mats.brass);
+      rail.rotation.z = Math.PI / 2; rail.position.set(wx(625), 4.7, wz(186)); root.add(rail);
+      for (const px of [580, 610, 640, 670]) {
+        const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.06, 16), mats.brass);
+        pan.rotation.x = Math.PI / 2; pan.position.set(wx(px), 4.25, wz(187)); root.add(pan);
+      }
+      __tag('cooktop');
+      // Twin glowing backlit amber glass-front spice/display vitrines flanking hood
+      __n = root.children.length;
+      for (const vx of [496, 756]) {
+        box(len(86), 4.4, len(38), mats.walnut, wx(vx), 7.2, wz(195));
+        box(len(76), 3.9, 0.06, mats.warmGlow, wx(vx), 7.2, wz(211), root, false);
+        box(len(78), 3.95, 0.04, mats.glass, wx(vx), 7.2, wz(214.5), root, false);
+        for (const sy of [6.1, 7.2, 8.3]) box(len(76), 0.06, len(28), mats.brass, wx(vx), sy, wz(200), root, false);
+      }
+      __tag('uppers');
+
+      // DW #1 on back wall + Right-wall cleanup sink & brass arch faucet
+      __n = root.children.length;
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(748), 1.42, wz(253.5), root, false);
+      const dw1DoorG = new THREE.Group(); dw1DoorG.position.set(wx(748), 0.22, wz(254.5));
+      box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw1DoorG);
+      box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, 0.07, dw1DoorG, false);
+      root.add(dw1DoorG);
+      __tag('dw');
+
+      // Right-wall sink leg (open past sink!)
+      __n = root.children.length;
+      box(len(72), 2.92, len(106), mats.emerald, wx(848), 1.46, wz(305));
+      box(len(78), 0.18, len(112), mats.viola, wx(849), 2.99, wz(305));
+      __tag('base');
+      __n = root.children.length;
+      const sinkG = new THREE.Group(); sinkG.position.set(wx(848), 0, wz(305)); sinkG.rotation.y = -Math.PI / 2;
+      box(len(76), 0.06, len(48), mats.stainless, 0, 3.07, 0, sinkG, false);
+      box(len(32), 0.04, len(36), mats.blackGlass, -len(18), 3.09, 0.02, sinkG, false);
+      box(len(32), 0.04, len(36), mats.blackGlass, len(18), 3.09, 0.02, sinkG, false);
+      box(0.11, 0.95, 0.11, mats.brass, 0, 3.48, -len(28), sinkG);
+      const sp = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 12, 24, Math.PI), mats.brass);
+      sp.position.set(0, 3.96, -len(18)); sp.rotation.y = Math.PI / 2; sinkG.add(sp);
+      root.add(sinkG);
+      __tag('sink');
+      // Floating smoked-walnut open shelf with brass gallery rail on solid wall above sink (no window)
+      __n = root.children.length;
+      box(len(34), 3.1, len(86), mats.walnut, wx(868), 6.4, wz(302));
+      box(len(35), 3.0, 0.06, mats.warmGlow, wx(850.5), 6.4, wz(302), root, false);
+      __tag('uppers');
+
+      // 3. HERO CENTERPIECE: 13' 6" CAPSULE / STADIUM "MONOLITH" ISLAND
+      // Runs across the heart of the newly opened floor (sx: 375..815, sy: 428)
+      const islG = new THREE.Group(); islG.position.set(wx(595), 0, wz(440));
+      const islLen = len(320), islD = len(112), rad = islD / 2;
+      // Fluted emerald curved base
+      box(islLen, 2.92, islD - 0.5, mats.emerald, 0, 1.46, -0.15, islG);
+      const endL = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.25, rad - 0.25, 2.92, 28), mats.emerald);
+      endL.position.set(-islLen / 2, 1.46, -0.15); endL.castShadow = true; islG.add(endL);
+      const endR = endL.clone(); endR.position.x = islLen / 2; islG.add(endR);
+      // Brass toe-kick halo ring along the bottom of the monolith!
+      box(islLen, 0.16, islD - 0.42, mats.brass, 0, 0.08, -0.15, islG);
+      const tkL = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.21, rad - 0.21, 0.16, 28), mats.brass);
+      tkL.position.set(-islLen / 2, 0.08, -0.15); islG.add(tkL);
+      const tkR = tkL.clone(); tkR.position.x = islLen / 2; islG.add(tkR);
+
+      // Dramatic Calacatta Viola thick rounded marble slab top
+      box(islLen, 0.26, islD, mats.viola, 0, 3.04, 0, islG);
+      const topL = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.26, 32), mats.viola);
+      topL.position.set(-islLen / 2, 3.04, 0); topL.castShadow = true; islG.add(topL);
+      const topR = topL.clone(); topR.position.x = islLen / 2; islG.add(topR);
+
+      // Motorized Brass-Trimmed Vertical Lift Pedestal right inside the West Baker's end of the Monolith!
+      const liftG = new THREE.Group();
+      liftG.position.set(-islLen / 2 + 1.1, 3.16, -0.15);
+      box(2.1, 0.14, 1.9, mats.brass, 0, 0, 0, liftG);
+      box(0.14, 2.1, 0.18, mats.stainless, -0.78, -1.05, 0, liftG, false);
+      box(0.14, 2.1, 0.18, mats.stainless, 0.78, -1.05, 0, liftG, false);
+
+      // Your Exact 85 lb Red Commercial Spiral Dough Mixer!
+      const sm = new THREE.Group(); sm.position.set(0, 0.07, 0.02); sm.rotation.y = Math.PI * 0.12;
+      for (const [fx, fz] of [[-0.28, -0.44], [0.28, -0.44], [-0.28, 0.42], [0.28, 0.42]]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.07, 12), mats.mixerBlack);
+        foot.position.set(fx, 0.035, fz); sm.add(foot);
+      }
+      box(0.76, 0.30, 1.18, mats.mixerRed, 0, 0.22, -0.02, sm);
+      box(0.68, 0.88, 0.56, mats.mixerRed, 0, 0.80, -0.32, sm);
+      box(0.70, 0.30, 1.16, mats.mixerRed, 0, 1.32, -0.02, sm);
+      const bRing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.12, 24), mats.stainless);
+      bRing.position.set(0, 0.43, 0.28); bRing.castShadow = true; sm.add(bRing);
+      const sBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.56, 28), mats.stainless);
+      sBowl.position.set(0, 0.74, 0.28); sBowl.castShadow = true; sm.add(sBowl);
+      const bIn = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.04, 24), mats.mixerBlack);
+      bIn.position.set(0, 1.005, 0.28); sm.add(bIn);
+      const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.415, 0.024, 10, 28), mats.stainless);
+      bRim.rotation.x = Math.PI / 2; bRim.position.set(0, 1.02, 0.28); sm.add(bRim);
+      const brBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.30, 10), mats.stainless);
+      brBar.position.set(0, 1.08, 0.22); sm.add(brBar);
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 8, 16, Math.PI * 1.4), mats.stainless);
+      hook.position.set(0.09, 1.08, 0.30); hook.rotation.z = 0.6; sm.add(hook);
+      const cage = new THREE.Group(); cage.position.set(0, 1.28, 0.14); cage.rotation.x = -0.38;
+      for (let i = -3; i <= 3; i++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.011, 6, 20, Math.PI * 0.62), mats.stainless);
+        rib.rotation.y = Math.PI / 2; rib.rotation.z = -0.52; rib.position.set(i * 0.11, -0.10, 0.16); cage.add(rib);
+      }
+      cage.add(box(0.68, 0.018, 0.018, mats.stainless, 0, 0.10, 0.56, cage));
+      sm.add(cage);
+      const cp = new THREE.Group(); cp.position.set(0.355, 0.78, -0.22);
+      box(0.03, 0.54, 0.17, mats.mixerBlack, 0, 0, 0, cp, false);
+      const eRing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 14), mats.btnYellow);
+      eRing.rotation.z = Math.PI / 2; eRing.position.set(0.02, 0.17, 0); cp.add(eRing);
+      const eStop = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.05, 14), mats.btnStop);
+      eStop.rotation.z = Math.PI / 2; eStop.position.set(0.045, 0.17, 0); cp.add(eStop);
+      const bStart = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.03, 12), mats.btnGreen);
+      bStart.rotation.z = Math.PI / 2; bStart.position.set(0.025, 0.04, 0); cp.add(bStart);
+      const bRev = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.03, 12), mats.btnBlue);
+      bRev.rotation.z = Math.PI / 2; bRev.position.set(0.025, -0.08, 0); cp.add(bRev);
+      const bDial = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.04, 12), mats.mixerBlack);
+      bDial.rotation.z = Math.PI / 2; bDial.position.set(0.03, -0.20, 0); cp.add(bDial);
+      sm.add(cp);
+      liftG.add(sm);
+      islG.add(liftG);
+
+      // Artisanal sourdough loaves on walnut board on East side of monolith
+      box(2.1, 0.08, 1.15, mats.walnut, 1.9, 3.21, 0.15, islG);
+      for (const [bx, r] of [[1.4, 0.34], [2.25, 0.30]]) {
+        const loaf = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mats.bread);
+        loaf.scale.set(1.2, 0.65, 0.95); loaf.position.set(bx, 3.42, 0.15); loaf.castShadow = true; islG.add(loaf);
+      }
+
+      // DW #2 tucked cleanly on north face of island
+      __n = root.children.length;
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(675), 1.42, wz(387.5), root, false);
+      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(675), 0.22, wz(386.5));
+      box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw2DoorG);
+      box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, -0.07, dw2DoorG, false);
+      root.add(dw2DoorG);
+      __tag('dw2');
+
+      __n = root.children.length;
+      root.add(islG);
+      __tag('island');
+
+      // 5 Cognac-Leather & Brass Counter Stools curving around the Monolith overhang!
+      const stoolCoords = [[455, 515], [525, 520], [595, 522], [665, 520], [735, 515]];
+      __n = root.children.length;
+      stoolCoords.forEach(([sx, sy]) => {
+        const st = new THREE.Group(); st.position.set(wx(sx), 0, wz(sy));
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.32, 2.05, 14), mats.brass);
+        pole.position.y = 1.025; st.add(pole);
+        const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.18, 20), mats.cognac);
+        cushion.position.y = 2.12; cushion.castShadow = true; st.add(cushion);
+        const back = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.09, 10, 18, Math.PI), mats.cognac);
+        back.position.set(0, 2.58, 0.18); back.rotation.x = Math.PI * 0.45; st.add(back);
+        root.add(st);
+      });
+      __tag('stools');
+
+      // Suspended Brass & Herb Rack floating majestically over the Monolith!
+      rackG.position.set(wx(595), 7.1, wz(440));
+      for (const rx of [-3.6, 3.6]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.1, 8), mats.brass);
+        rod.position.set(rx, 2.05, 0); rackG.add(rod);
+      }
+      box(8.8, 0.10, 1.55, mats.brass, 0, 0, 0, rackG);
+      box(8.5, 0.06, 1.25, mats.warmGlow, 0, -0.07, 0, rackG, false);
+      // Hanging trailing greenery & brass globe pendants
+      for (let hx = -3.4; hx <= 3.4; hx += 1.35) {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + Math.abs(Math.sin(hx)) * 0.15, 0), hx % 2 === 0 ? mats.herb : mats.herbLight);
+        bush.position.set(hx, 0.36, Math.sin(hx * 2) * 0.25); rackG.add(bush);
+      }
+      for (const gx of [-2.4, 0, 2.4]) {
+        const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 8), mats.brass);
+        drop.position.set(gx, -0.58, 0); rackG.add(drop);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), mats.warmGlow);
+        globe.position.set(gx, -1.18, 0); rackG.add(globe);
+      }
+
+      // 4. BOTTOM ALCOVE: FLOOR-TO-CEILING ESPRESSO, WINE & BAKEHOUSE WALL
+      // Glowing Twin Double Ovens + Wine Tower + Fluted Emerald Integrated Fridge + Marble Espresso Bar
+      __n = root.children.length;
+      const ovG = new THREE.Group(); ovG.position.set(wx(216), 0, wz(644)); ovG.rotation.y = Math.PI;
+      box(len(86), 8.6, len(68), mats.walnut, 0, 4.3, 0, ovG);
+      box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 5.2, len(34) + 0.01, ovG, false);
+      box(len(70), 1.9, 0.08, mats.ovenGlow, 0, 2.8, len(34) + 0.01, ovG, false);
+      const ovTopDoorG = new THREE.Group(); ovTopDoorG.position.set(0, 4.15, len(34) + 0.04);
+      box(len(74), 2.1, 0.12, mats.brass, 0, 1.05, 0, ovTopDoorG);
+      box(len(64), 1.4, 0.08, mats.blackGlass, 0, 0.90, 0.05, ovTopDoorG, false);
+      ovG.add(ovTopDoorG);
+      const ovBotDoorG = new THREE.Group(); ovBotDoorG.position.set(0, 1.75, len(34) + 0.04);
+      box(len(74), 2.1, 0.12, mats.brass, 0, 1.05, 0, ovBotDoorG);
+      box(len(64), 1.4, 0.08, mats.blackGlass, 0, 0.90, 0.05, ovBotDoorG, false);
+      ovG.add(ovBotDoorG);
+      root.add(ovG);
+      __tag('ovens');
+
+      // Backlit Glass Wine & Sourdough Proofing Tower between Ovens & Fridge
+      __n = root.children.length;
+      const wineG = new THREE.Group(); wineG.position.set(wx(282), 0, wz(645));
+      box(len(42), 8.6, len(68), mats.walnut, 0, 4.3, 0, wineG);
+      box(len(34), 7.4, 0.08, mats.warmGlow, 0, 4.2, -len(29), wineG, false);
+      for (let sy = 1.6; sy <= 7.2; sy += 1.3) {
+        box(len(34), 0.06, len(48), mats.brass, 0, sy, 0, wineG, false);
+        const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 10), mats.wineBottle);
+        bt.position.set(-0.22, sy + 0.36, -0.35); wineG.add(bt);
+        const bt2 = bt.clone(); bt2.position.x = 0.22; wineG.add(bt2);
+      }
+      box(len(36), 7.6, 0.05, mats.glass, 0, 4.2, -len(34.5), wineG, false);
+      root.add(wineG);
+      __tag('tall');
+
+      // Fluted Emerald Integrated 36" Fridge
+      __n = root.children.length;
+      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(356), 0, wz(646)); fridgeG.rotation.y = Math.PI;
+      box(len(100), 6.5, len(60), mats.emeraldSolid, 0, 3.25, -len(2), fridgeG);
+      box(len(94), 6.0, 0.08, mats.warmGlow, 0, 3.2, len(28.5), fridgeG, false);
+      const frLeftDoorG = new THREE.Group(); frLeftDoorG.position.set(-len(50), 0, len(30));
+      box(len(49), 6.4, len(4), mats.emerald, len(24.5), 3.25, len(2), frLeftDoorG);
+      box(0.08, 2.6, 0.14, mats.brass, len(43), 3.6, len(5.5), frLeftDoorG);
+      fridgeG.add(frLeftDoorG);
+      const frRightDoorG = new THREE.Group(); frRightDoorG.position.set(len(50), 0, len(30));
+      box(len(49), 6.4, len(4), mats.emerald, -len(24.5), 3.25, len(2), frRightDoorG);
+      box(0.08, 2.6, 0.14, mats.brass, -len(43), 3.6, len(5.5), frRightDoorG);
+      fridgeG.add(frRightDoorG);
+      root.add(fridgeG);
+      box(len(104), 2.1, len(68), mats.walnut, wx(356), 7.55, wz(645));
+      __tag('fridge');
+
+      // Viola Marble Espresso & Landing Bar on east side of alcove
+      __n = root.children.length;
+      box(len(48), 2.92, len(68), mats.emerald, wx(430), 1.46, wz(645));
+      box(len(50), 0.18, len(72), mats.viola, wx(430), 2.99, wz(645));
+      box(len(28), 0.9, len(26), mats.brass, wx(430), 3.52, wz(652)); // Sculptural brass espresso machine
+      __tag('coffee');
+      __n = root.children.length;
+      box(len(48), 2.8, len(36), mats.walnut, wx(430), 6.8, wz(662));
+      __tag('uppers');
+
+      // 5. VAULTED WALNUT SLAT CEILING + GLOWING SKYLIGHT ATRIUM
+      const cM = new THREE.Mesh(new THREE.ExtrudeGeometry(fShape, { depth: 0.24, bevelEnabled: false }), mats.ceilWalnut);
+      cM.rotation.x = -Math.PI / 2; cM.position.y = H; ceilG.add(cM);
+      box(len(320), 0.22, len(120), mats.ceilWalnut, wx(310), H + 0.11, wz(648), ceilG, false, false);
+      box(len(610), 0.22, len(540), mats.ceilWalnut, wx(780), H + 0.11, wz(495), ceilG, false, false);
+      // Giant glowing skylight atrium over the Monolith island & conservatory!
+      const skyM = new THREE.Mesh(new THREE.PlaneGeometry(len(390), len(195)), mats.skyGlow);
+      skyM.rotation.x = Math.PI / 2; skyM.position.set(wx(535), H - 0.04, wz(375)); ceilG.add(skyM);
+      for (let bx = 370; bx <= 700; bx += 55) {
+        box(0.18, 0.34, len(200), mats.walnut, wx(bx), H - 0.16, wz(375), ceilG, false, false);
+      }
+
+      // 6. LIGHTING
+      const hemi = new THREE.HemisphereLight(0xf8fcff, 0x8c7b67, 0.95); scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff1d6, 1.55); sun.position.set(-22, 18, -8); sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -24; sun.shadow.camera.right = 24; sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+      scene.add(sun);
+      const fill = new THREE.DirectionalLight(0xe4eeff, 0.48); fill.position.set(18, 14, 18); scene.add(fill);
+      const pSky = new THREE.PointLight(0xfff8ec, 0.85, 30, 1.3); pSky.position.set(wx(540), 9.6, wz(385)); scene.add(pSky);
+      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(595), 5.6, wz(440)); scene.add(pRack);
+      const pAlcove = new THREE.PointLight(0xffc970, 0.65, 18, 1.5); pAlcove.position.set(wx(300), 6.2, wz(590)); scene.add(pAlcove);
+
+      // 7. STYLIZED BAKER AVATAR (for 3rd-Person Scale Check)
+      const avatarG = new THREE.Group();
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x1c5345, roughness: 0.72 });
+      const apronMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.85 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x222933, roughness: 0.85 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8bfa0, roughness: 0.68 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x4b3628, roughness: 0.82 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.8 });
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 2.35, 12), pantsMat);
+      legL.position.set(-0.22, 1.25, 0); legL.castShadow = true; avatarG.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.22; avatarG.add(legR);
+      box(0.28, 0.18, 0.56, shoeMat, -0.22, 0.09, -0.1, avatarG);
+      box(0.28, 0.18, 0.56, shoeMat, 0.22, 0.09, -0.1, avatarG);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.40, 1.75, 14), shirtMat);
+      torso.position.set(0, 3.25, 0); torso.castShadow = true; avatarG.add(torso);
+      box(0.68, 2.15, 0.12, apronMat, 0, 2.75, -0.37, avatarG);
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 1.45, 10), shirtMat);
+      armL.position.set(-0.56, 3.15, 0); armL.rotation.z = 0.16; avatarG.add(armL);
+      const armR = armL.clone(); armR.position.x = 0.56; armR.rotation.z = -0.16; avatarG.add(armR);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), skinMat);
+      head.position.set(0, 4.65, 0); head.castShadow = true; avatarG.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.40, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hair.position.set(0, 4.70, 0.04); hair.rotation.x = 0.18; avatarG.add(hair);
+      avatarG.visible = false; scene.add(avatarG);
+
+      // 8. STREET VIEW HOTSPOTS
+      const HOTSPOTS = [
+        { id: 'atrium',  label: 'Atrium View',     sx: 925, sy: 510, yaw:  1.28 },
+        { id: 'mixer',   label: 'Monolith Mixer',  sx: 410, sy: 345, yaw: -2.42 },
+        { id: 'garden',  label: 'Conservatory',    sx: 235, sy: 435, yaw: -1.42 },
+        { id: 'range',   label: 'Hearth Range',    sx: 615, sy: 325, yaw:  0.10 },
+        { id: 'wine',    label: 'Wine & Ovens',    sx: 320, sy: 555, yaw:  3.05 },
+        { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 600, yaw:  0.05 },
+        { id: 'sink',    label: 'Sink Corner',     sx: 770, sy: 325, yaw: -1.35 }
+      ];
+
+      const hotspotGroup = new THREE.Group(); scene.add(hotspotGroup);
+      const hotspotMeshes = [], hotspotRings = [];
+      HOTSPOTS.forEach(h => {
+        const g = new THREE.Group(); g.position.set(wx(h.sx), 0.04, wz(h.sy));
+        const outer = new THREE.Mesh(
+          new THREE.RingGeometry(0.46, 0.62, 32),
+          new THREE.MeshBasicMaterial({ color: 0xe0b05c, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+        );
+        outer.rotation.x = -Math.PI / 2; g.add(outer);
+        const inner = new THREE.Mesh(
+          new THREE.CircleGeometry(0.30, 24),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        inner.rotation.x = -Math.PI / 2; inner.position.y = 0.005; g.add(inner);
+        const hit = new THREE.Mesh(
+          new THREE.CircleGeometry(0.85, 20),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.DoubleSide })
+        );
+        hit.rotation.x = -Math.PI / 2; hit.position.y = 0.02; hit.userData.hotspot = h; g.add(hit);
+        hotspotGroup.add(g); hotspotMeshes.push(hit); hotspotRings.push({ h, outer, inner });
+      });
+
+      const spotBar = document.getElementById('spot-bar');
+      HOTSPOTS.forEach(h => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'spot-btn'; btn.dataset.spot = h.id; btn.textContent = h.label;
+        btn.addEventListener('click', () => jumpToHotspot(h));
+        spotBar.appendChild(btn);
+      });
+
+      let currentSpotId = 'atrium';
+      let eyeInches = 66;
+      let playerX = wx(925), playerZ = wz(510);
+      let targetPlayerX = playerX, targetPlayerZ = playerZ;
+      let yaw = 1.28, targetYaw = 1.28;
+      let pitch = -0.07, targetPitch = -0.07;
+      let avatarMode = false, mixerUp = true, liftY = 3.16, targetLiftY = 3.16;
+      let doorsOpen = false, doorT = 0, targetDoorT = 0, gliding = false;
+
+      const fmtFtIn = i => `${Math.floor(i / 12)}' ${i % 12}"`;
+      function updateZoneLabel() {
+        const s = HOTSPOTS.find(x => x.id === currentSpotId);
+        zoneLabelEl.textContent = `${s ? s.label : 'Free Walk'} · ${avatarMode ? 'Avatar' : 'Eye'} ${fmtFtIn(eyeInches)}`;
+        document.querySelectorAll('.spot-btn').forEach(b => b.classList.toggle('active', b.dataset.spot === currentSpotId));
+      }
+      function jumpToHotspot(h) {
+        currentSpotId = h.id;
+        targetPlayerX = wx(h.sx); targetPlayerZ = wz(h.sy);
+        if (typeof h.yaw === 'number') {
+          let diff = h.yaw - yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          targetYaw = yaw + diff;
+        }
+        targetPitch = avatarMode ? -0.18 : -0.05;
+        gliding = true; updateZoneLabel();
+      }
+      updateZoneLabel();
+
+      function clampPosition(x, z) {
+        let sx = Math.max(115, Math.min(1010, toSx(x)));
+        let sy = Math.max(258, Math.min(645, toSy(z)));
+        if (sx < 465 && sy > 578) sy = 578;
+        if (sx > 805 && sy < 365) sx = 805;
+        return [wx(sx), wz(sy)];
+      }
+
+      // Pointer drag-to-look & click raycast
+      const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+      let dragging = false, movedDist = 0, lx = 0, ly = 0, hoveredSpot = null;
+      function updateHover(cx, cy) {
+        if (!hotspotGroup.visible) { tipEl.classList.remove('visible'); return; }
+        pointer.x = (cx / window.innerWidth) * 2 - 1;
+        pointer.y = -(cy / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(hotspotMeshes, false);
+        if (hits.length > 0 && hits[0].distance < 36) {
+          hoveredSpot = hits[0].object.userData.hotspot;
+          container.classList.add('pointer');
+          tipEl.textContent = `Jump to ${hoveredSpot.label}`;
+          tipEl.style.left = `${cx}px`; tipEl.style.top = `${cy}px`; tipEl.classList.add('visible');
+        } else {
+          hoveredSpot = null; container.classList.remove('pointer'); tipEl.classList.remove('visible');
+        }
+      }
+      container.addEventListener('contextmenu', e => e.preventDefault());
+      container.addEventListener('pointerdown', e => {
+        dragging = true; movedDist = 0; lx = e.clientX; ly = e.clientY;
+        container.classList.add('dragging'); container.setPointerCapture(e.pointerId);
+      });
+      container.addEventListener('pointermove', e => {
+        if (dragging) {
+          const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+          movedDist += Math.hypot(dx, dy);
+          targetYaw += dx * 0.0052;
+          targetPitch = Math.max(-1.18, Math.min(1.18, targetPitch + dy * 0.0046));
+          gliding = false;
+        } else updateHover(e.clientX, e.clientY);
+      });
+      container.addEventListener('pointerup', e => {
+        dragging = false; container.classList.remove('dragging');
+        if (movedDist < 6) { updateHover(e.clientX, e.clientY); if (hoveredSpot) jumpToHotspot(hoveredSpot); }
+      });
+
+      const keys = {};
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { keys[k] = true; gliding = false; }
+      });
+      window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+      [['pad-w','w'],['pad-a','a'],['pad-s','s'],['pad-d','d']].forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', e => { e.preventDefault(); keys[key] = true; gliding = false; });
+        el.addEventListener('pointerup', () => { keys[key] = false; });
+        el.addEventListener('pointerleave', () => { keys[key] = false; });
+      });
+
+      // Controls
+      const avatarBtn = document.getElementById('toggle-avatar-btn');
+      avatarBtn.addEventListener('click', () => {
+        avatarMode = !avatarMode; avatarG.visible = avatarMode;
+        avatarBtn.textContent = avatarMode ? 'Switch to 1st-Person View' : 'Switch to 3rd-Person Avatar';
+        viewBadgeEl.textContent = avatarMode ? '3rd Person' : '1st Person';
+        camera.fov = avatarMode ? 58 : 68; camera.updateProjectionMatrix(); updateZoneLabel();
+      });
+      const mixerBtn = document.getElementById('toggle-mixer-btn');
+      mixerBtn.addEventListener('click', () => {
+        mixerUp = !mixerUp;
+        targetLiftY = mixerUp ? 3.16 : 1.05;
+        mixerBtn.textContent = mixerUp ? 'Tuck Spiral Mixer' : 'Raise Spiral Mixer';
+        mixerBtn.classList.toggle('btn-accent', mixerUp);
+      });
+      const doorsBtn = document.getElementById('toggle-doors-btn');
+      doorsBtn.addEventListener('click', () => {
+        doorsOpen = !doorsOpen; targetDoorT = doorsOpen ? 1 : 0;
+        doorsBtn.textContent = doorsOpen ? 'Close Doors' : 'Open Doors';
+        doorsBtn.classList.toggle('btn-accent', doorsOpen);
+      });
+      document.getElementById('toggle-panel-btn').addEventListener('click', () => document.getElementById('controls-panel').classList.toggle('hidden'));
+      const hSlider = document.getElementById('height-slider'), hVal = document.getElementById('height-val');
+      hSlider.addEventListener('input', () => {
+        eyeInches = parseInt(hSlider.value, 10); hVal.textContent = fmtFtIn(eyeInches);
+        avatarG.scale.setScalar(eyeInches / 66); updateZoneLabel();
+      });
+      document.getElementById('chk-ceiling').addEventListener('change', e => ceilG.visible = e.target.checked);
+      document.getElementById('chk-hotspots').addEventListener('change', e => hotspotGroup.visible = e.target.checked);
+      document.getElementById('chk-rack').addEventListener('change', e => rackG.visible = e.target.checked);
+
+      const atmBtns = ['light-morning', 'light-golden', 'light-bistro'];
+      function setAtmosphere(id) {
+        atmBtns.forEach(b => document.getElementById(b).classList.toggle('active', b === id));
+        if (id === 'light-morning') {
+          scene.background.set(0xdfe8e4); scene.fog.color.set(0xdfe8e4);
+          sun.color.set(0xfff1d6); sun.intensity = 1.55; hemi.intensity = 0.95; fill.intensity = 0.48;
+          pSky.intensity = 0.85; pRack.intensity = 0.72; pAlcove.intensity = 0.65;
+          mats.skyGlow.color.set(0xf7fbff);
+        } else if (id === 'light-golden') {
+          scene.background.set(0xeed3b5); scene.fog.color.set(0xeed3b5);
+          sun.color.set(0xffb468); sun.intensity = 1.9; hemi.intensity = 0.72; fill.intensity = 0.35;
+          pSky.intensity = 0.55; pRack.intensity = 1.25; pAlcove.intensity = 1.15;
+          mats.skyGlow.color.set(0xffe7cb);
+        } else {
+          scene.background.set(0x101616); scene.fog.color.set(0x101616);
+          sun.intensity = 0.14; hemi.intensity = 0.25; fill.intensity = 0.18;
+          pSky.intensity = 0.28; pRack.intensity = 2.0; pAlcove.intensity = 1.6;
+          mats.skyGlow.color.set(0x1e2c3a);
+        }
+      }
+      atmBtns.forEach(id => document.getElementById(id).addEventListener('click', () => setAtmosphere(id)));
+      document.getElementById('reset-btn').addEventListener('click', () => jumpToHotspot(HOTSPOTS[0]));
+
+      // Live Minimap
+      const mm = document.getElementById('minimap'), mctx = mm.getContext('2d');
+      const MM_MINX = 50, MM_MAXX = 1050, MM_MINY = 155, MM_MAXY = 710;
+      const mx = sx => ((sx - MM_MINX) / (MM_MAXX - MM_MINX)) * mm.width;
+      const my = sy => ((sy - MM_MINY) / (MM_MAXY - MM_MINY)) * mm.height;
+      mm.addEventListener('click', e => {
+        const rect = mm.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * mm.width;
+        const cy = ((e.clientY - rect.top) / rect.height) * mm.height;
+        let best = null, bestD = 30;
+        HOTSPOTS.forEach(h => { const d = Math.hypot(mx(h.sx) - cx, my(h.sy) - cy); if (d < bestD) { bestD = d; best = h; } });
+        if (best) jumpToHotspot(best);
+      });
+      function drawMinimap() {
+        mctx.clearRect(0, 0, mm.width, mm.height);
+        mctx.fillStyle = '#111a18'; mctx.fillRect(0, 0, mm.width, mm.height);
+        mctx.beginPath();
+        const fp = [[165,285],[265,285],[265,175],[885,175],[885,365],[1010,365],[1010,610],[456,610],[456,692],[165,692],[165,548],[72,478],[72,355]];
+        mctx.moveTo(mx(fp[0][0]), my(fp[0][1]));
+        for (let i = 1; i < fp.length; i++) mctx.lineTo(mx(fp[i][0]), my(fp[i][1]));
+        mctx.closePath(); mctx.fillStyle = '#1f332c'; mctx.fill();
+        mctx.strokeStyle = 'rgba(224,176,92,0.45)'; mctx.lineWidth = 2; mctx.stroke();
+
+        const rct = (x1, y1, x2, y2, col) => { mctx.fillStyle = col; mctx.fillRect(mx(x1), my(y1), mx(x2) - mx(x1), my(y2) - my(y1)); };
+        rct(173, 610, 454, 682, '#5a3d2b'); // Wine/Oven/Fridge wall
+        rct(444, 179, 888, 255, '#1c5345'); // Back hearth line
+        rct(812, 255, 888, 360, '#1c5345'); // Sink leg
+        // Pill monolith island
+        mctx.fillStyle = '#b8873a';
+        mctx.beginPath();
+        mctx.roundRect(mx(382), my(384), mx(808) - mx(382), my(496) - my(384), 22);
+        mctx.fill();
+
+        HOTSPOTS.forEach(h => {
+          mctx.beginPath(); mctx.arc(mx(h.sx), my(h.sy), h.id === currentSpotId ? 6.5 : 4.5, 0, Math.PI * 2);
+          mctx.fillStyle = h.id === currentSpotId ? '#e0b05c' : 'rgba(255,255,255,0.48)'; mctx.fill();
+        });
+        const px = mx(toSx(playerX)), py = my(toSy(playerZ));
+        const ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
+        mctx.beginPath(); mctx.moveTo(px, py); mctx.arc(px, py, 36, ang - 0.56, ang + 0.56); mctx.closePath();
+        mctx.fillStyle = 'rgba(224, 176, 92, 0.34)'; mctx.fill();
+        mctx.beginPath(); mctx.arc(px, py, 7, 0, Math.PI * 2); mctx.fillStyle = '#fff'; mctx.fill();
+        mctx.beginPath(); mctx.arc(px, py, 4.5, 0, Math.PI * 2); mctx.fillStyle = '#b8873a'; mctx.fill();
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+
+        liftY += (targetLiftY - liftY) * 0.1; liftG.position.y = liftY;
+        doorT += (targetDoorT - doorT) * 0.1;
+        ovTopDoorG.rotation.x = doorT * Math.PI * 0.48;
+        ovBotDoorG.rotation.x = doorT * Math.PI * 0.48;
+        frLeftDoorG.rotation.y = -doorT * 1.65;
+        frRightDoorG.rotation.y = doorT * 1.65;
+        dw1DoorG.rotation.x = doorT * Math.PI * 0.47;
+        dw2DoorG.rotation.x = -doorT * Math.PI * 0.47;
+
+        const forward = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+        const strafe = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+        if (forward !== 0 || strafe !== 0) {
+          const speed = 7.4 * dt;
+          const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+          [targetPlayerX, targetPlayerZ] = clampPosition(targetPlayerX + (fx * forward + rx * strafe) * speed, targetPlayerZ + (fz * forward + rz * strafe) * speed);
+          if (currentSpotId !== '') { currentSpotId = ''; updateZoneLabel(); }
+        }
+
+        const lerpF = gliding ? 0.11 : 0.20;
+        playerX += (targetPlayerX - playerX) * lerpF;
+        playerZ += (targetPlayerZ - playerZ) * lerpF;
+        yaw += (targetYaw - yaw) * 0.14;
+        pitch += (targetPitch - pitch) * 0.14;
+
+        const pulse = 1 + Math.sin(now * 0.004) * 0.09;
+        hotspotRings.forEach(({ h, outer, inner }) => {
+          const isCur = h.id === currentSpotId;
+          outer.scale.setScalar(isCur ? pulse * 1.15 : (hoveredSpot === h ? 1.2 : 1));
+          outer.material.opacity = isCur ? 0.96 : (hoveredSpot === h ? 0.95 : 0.65);
+          inner.material.opacity = isCur ? 0.75 : 0.42;
+        });
+
+        avatarG.position.set(playerX, 0, playerZ); avatarG.rotation.y = yaw;
+        const eyeY = eyeInches / 12;
+        if (avatarMode) {
+          const dist = 6.4;
+          camera.position.set(
+            playerX + Math.sin(yaw) * Math.cos(pitch) * dist,
+            Math.max(1.4, Math.min(H - 0.65, eyeY + 1.15 - Math.sin(pitch) * dist * 0.55)),
+            playerZ + Math.cos(yaw) * Math.cos(pitch) * dist
+          );
+          camera.lookAt(playerX, eyeY - 0.65, playerZ);
+        } else {
+          camera.position.set(playerX, eyeY, playerZ);
+          camera.lookAt(playerX - Math.sin(yaw) * Math.cos(pitch), eyeY + Math.sin(pitch), playerZ - Math.cos(yaw) * Math.cos(pitch));
+        }
+        above.frame();
+        drawMinimap();
+        renderer.render(scene, camera);
+      }
+      // Existing column, at its position in the existing-kitchen model (off unless switched on)
+      { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xd9480f, roughness: 0.6 });
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 8.8, 24), m); c.position.set(wx(888), 4.4, wz(488)); g.add(c);
+        for (const [h, y] of [[0.32, 0.16], [0.38, 8.75]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, h, 1.05), m); b.position.set(wx(888), y, wz(488)); g.add(b); }
+        g.visible = false; root.add(g); FEAT.column = [g]; }
+
+      // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
+      FEAT.lift = [liftG]; FEAT.rack = [rackG];
+      let shared = null, evening = false; // shared = the viewpoint carried over from another option
+      const above = { on: false, c: [wx(495), 1.4, wz(425), 30, 0.05, 0.5], yaw: 0,
+        set(on) {
+          if (on === this.on) return;
+          this.on = on; document.body.classList.toggle('above', on); aboveBtn.classList.toggle('active', on);
+          if (on) { this.yaw = targetYaw; this.c = shared || this.c; currentSpotId = ''; updateZoneLabel(); aboveBtn.classList.add('active'); }
+          else { camera.fov = avatarMode ? 58 : 68; camera.updateProjectionMatrix(); }
+          ceilG.visible = !on && document.getElementById('chk-ceiling').checked; avatarG.visible = !on && avatarMode;
+        },
+        zoom(f) { this.c[3] = Math.max(5.5, Math.min(50, this.c[3] * f)); },
+        frame() {
+          if (!this.on) return;
+          if (Object.values(keys).some(Boolean)) { targetYaw = yaw = this.yaw; this.set(false); return; }
+          const [x, y, z, r, t, p] = this.c, a = innerWidth / innerHeight;
+          camera.fov = a >= 1.25 ? 44 : Math.min(100, 2 * Math.atan(Math.tan(22 * Math.PI / 180) * 1.25 / a) * 180 / Math.PI); camera.updateProjectionMatrix();
+          targetYaw = this.yaw; ceilG.visible = false;
+          camera.position.set(x + r * Math.sin(p) * Math.sin(t), y + r * Math.cos(p), z + r * Math.sin(p) * Math.cos(t)); camera.lookAt(x, y, z);
+        } };
+      const aboveBtn = document.createElement('button');
+      aboveBtn.type = 'button'; aboveBtn.className = 'spot-btn'; aboveBtn.textContent = 'From above'; aboveBtn.onclick = () => above.set(true); spotBar.prepend(aboveBtn);
+      const walkTo = jumpToHotspot; jumpToHotspot = h => { above.set(false); walkTo(h); };
+      const zoomRow = document.createElement('div'); zoomRow.className = 'zoom';
+      for (const [t, l, f] of [['+', 'Zoom in', 0.8], ['\u2212', 'Zoom out', 1.25]]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.setAttribute('aria-label', l); b.onclick = () => above.zoom(f); zoomRow.append(b);
+      }
+      document.querySelector('.hud-right').prepend(zoomRow);
+      let ax = 0, ay = 0;
+      container.addEventListener('pointerdown', e => { ax = e.clientX; ay = e.clientY; });
+      container.addEventListener('pointermove', e => {
+        if (!above.on || !dragging) return;
+        above.c[4] -= (e.clientX - ax) * 0.0065; above.c[5] = Math.max(0.06, Math.min(Math.PI * 0.49, above.c[5] - (e.clientY - ay) * 0.0065)); ax = e.clientX; ay = e.clientY;
+      });
+      container.addEventListener('wheel', e => { e.preventDefault(); if (above.on) above.zoom(1 + e.deltaY * 0.001); }, { passive: false });
+      addEventListener('message', e => {
+        if (e.source !== parent || !e.data) return;
+        const s = e.data.state;
+        if (s) {
+          Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
+          FEAT.dw2.forEach(o => o.visible = s.dw && s.island);
+          if (s.mixerUp !== mixerUp) mixerBtn.click();
+          document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
+          if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }
+        }
+        if (e.data.cam) shared = e.data.cam;
+        if (e.data.ask === 'cam') parent.postMessage({ cam: above.on ? above.c : shared, id: e.data.id }, '*');
+      });
+      window.__feat = FEAT;
+      parent.postMessage({ ready: true }, '*');
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

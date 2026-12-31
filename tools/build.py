@@ -76,6 +76,22 @@ M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feat
   coffee=[("const coffeeGroup = new THREE.Group()", "kitchenGroup.add(coffeeGroup);")],
   lift=[("const liftGroup = new THREE.Group()", "kitchenGroup.add(liftGroup);")],
   uppers=E['uppers'], microwave=[("const mwGroup = new THREE.Group()", "kitchenGroup.add(mwGroup);")]))
+# Option 6 is a first-person walk-through, so it gets its own hook (HOOK6) and an added "From above" view
+M['option6'] = dict(file='kitchen_redesign_option6_conservatory_3d.html', feats={
+  'glass': [("steelWindowSpan(265, 173, 431, 173", "steelWindowSpan(72, 478, 165, 548")],
+  'tree': [("const treeG = new THREE.Group()", "root.add(treeG);")],
+  'base': [("box(len(442), 2.92, len(74)", "box(len(446), 0.18, len(78)"), ("box(len(72), 2.92, len(106)", "box(len(78), 0.18, len(112)")],
+  'cooktop': [("box(len(144), 0.08, len(58), mats.blackGlass", "pan.rotation.x = Math.PI / 2")],
+  'uppers': [("for (const vx of [496, 756])", None), ("box(len(34), 3.1, len(86), mats.walnut", "box(len(35), 3.0, 0.06, mats.warmGlow"), ("box(len(48), 2.8, len(36), mats.walnut", None)],
+  'dw': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(748)", "root.add(dw1DoorG);")],
+  'dw2': [("box(len(62), 2.35, 0.06, mats.blackGlass, wx(675)", "root.add(dw2DoorG);")],
+  'sink': SINK, 'island': [("root.add(islG);", None)],
+  'stools': [("stoolCoords.forEach(", "root.add(st);")],
+  'ovens': OVEN, 'tall': [("const wineG = new THREE.Group()", "root.add(wineG);")],
+  'fridge': [("const fridgeG = new THREE.Group()", "box(len(104), 2.1, len(68), mats.walnut")],
+  'coffee': [("box(len(48), 2.92, len(68), mats.emerald, wx(430)", "box(len(28), 0.9, len(26), mats.brass, wx(430)")]},
+  # Called every frame: the "From above" camera replaces the walking camera while it is on
+  sub=[("        drawMinimap();\n        renderer.render(scene, camera);", "        above.frame();\n        drawMinimap();\n        renderer.render(scene, camera);")])
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
 CSS = """<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
 @media(max-width:640px){.measure-label{font-size:10px!important;padding:2px 6px!important}}
@@ -121,6 +137,63 @@ __EXTRA__
         window.__feat = FEAT; window.__cam = cam;
         parent.postMessage({ ready: true }, '*');
       })();
+"""
+CSS6 = """<style>.title-card,.hint,#toggle-mixer-btn,.toggle-row:has(#chk-ceiling),.toggle-row:has(#chk-rack){display:none!important}.spot-bar{bottom:10px}
+.above .dpad,.above #toggle-avatar-btn{display:none}.zoom{display:none;gap:7px}.above .zoom{display:flex}.zoom button{min-width:42px;font-size:18px;line-height:1}
+button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
+@media(max-width:720px){.spot-bar{left:8px;right:8px;transform:none;max-width:none}.dpad{bottom:58px}.btn{padding:7px 10px;font-size:11px}}</style>
+<meta name="robots" content="noindex,nofollow">"""
+HOOK6 = """
+      // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
+      FEAT.lift = [liftG]; FEAT.rack = [rackG];
+      let shared = null, evening = false; // shared = the viewpoint carried over from another option
+      const above = { on: false, c: [wx(495), 1.4, wz(425), 30, 0.05, 0.5], yaw: 0,
+        set(on) {
+          if (on === this.on) return;
+          this.on = on; document.body.classList.toggle('above', on); aboveBtn.classList.toggle('active', on);
+          if (on) { this.yaw = targetYaw; this.c = shared || this.c; currentSpotId = ''; updateZoneLabel(); aboveBtn.classList.add('active'); }
+          else { camera.fov = avatarMode ? 58 : 68; camera.updateProjectionMatrix(); }
+          ceilG.visible = !on && document.getElementById('chk-ceiling').checked; avatarG.visible = !on && avatarMode;
+        },
+        zoom(f) { this.c[3] = Math.max(5.5, Math.min(50, this.c[3] * f)); },
+        frame() {
+          if (!this.on) return;
+          if (Object.values(keys).some(Boolean)) { targetYaw = yaw = this.yaw; this.set(false); return; }
+          const [x, y, z, r, t, p] = this.c, a = innerWidth / innerHeight;
+          camera.fov = a >= 1.25 ? 44 : Math.min(100, 2 * Math.atan(Math.tan(22 * Math.PI / 180) * 1.25 / a) * 180 / Math.PI); camera.updateProjectionMatrix();
+          targetYaw = this.yaw; ceilG.visible = false;
+          camera.position.set(x + r * Math.sin(p) * Math.sin(t), y + r * Math.cos(p), z + r * Math.sin(p) * Math.cos(t)); camera.lookAt(x, y, z);
+        } };
+      const aboveBtn = document.createElement('button');
+      aboveBtn.type = 'button'; aboveBtn.className = 'spot-btn'; aboveBtn.textContent = 'From above'; aboveBtn.onclick = () => above.set(true); spotBar.prepend(aboveBtn);
+      const walkTo = jumpToHotspot; jumpToHotspot = h => { above.set(false); walkTo(h); };
+      const zoomRow = document.createElement('div'); zoomRow.className = 'zoom';
+      for (const [t, l, f] of [['+', 'Zoom in', 0.8], ['\\u2212', 'Zoom out', 1.25]]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.setAttribute('aria-label', l); b.onclick = () => above.zoom(f); zoomRow.append(b);
+      }
+      document.querySelector('.hud-right').prepend(zoomRow);
+      let ax = 0, ay = 0;
+      container.addEventListener('pointerdown', e => { ax = e.clientX; ay = e.clientY; });
+      container.addEventListener('pointermove', e => {
+        if (!above.on || !dragging) return;
+        above.c[4] -= (e.clientX - ax) * 0.0065; above.c[5] = Math.max(0.06, Math.min(Math.PI * 0.49, above.c[5] - (e.clientY - ay) * 0.0065)); ax = e.clientX; ay = e.clientY;
+      });
+      container.addEventListener('wheel', e => { e.preventDefault(); if (above.on) above.zoom(1 + e.deltaY * 0.001); }, { passive: false });
+      addEventListener('message', e => {
+        if (e.source !== parent || !e.data) return;
+        const s = e.data.state;
+        if (s) {
+          Object.keys(FEAT).forEach(k => { if (k in s) FEAT[k].forEach(o => o.visible = s[k]); });
+          FEAT.dw2.forEach(o => o.visible = s.dw && s.island);
+          if (s.mixerUp !== mixerUp) mixerBtn.click();
+          document.getElementById('chk-ceiling').checked = s.ceiling; ceilG.visible = s.ceiling && !above.on;
+          if (!!s.evening !== evening) { evening = !!s.evening; setAtmosphere(evening ? 'light-bistro' : 'light-morning'); }
+        }
+        if (e.data.cam) shared = e.data.cam;
+        if (e.data.ask === 'cam') parent.postMessage({ cam: above.on ? above.c : shared, id: e.data.id }, '*');
+      });
+      window.__feat = FEAT;
+      parent.postMessage({ ready: true }, '*');
 """
 COLUMN = """
       // Existing column, at its position in the existing-kitchen model (off unless switched on)
@@ -171,6 +244,10 @@ for name, m in M.items():
         assert t.count(a) == 1, (name, a, t.count(a)); t = t.replace(a, b)
     decl = re.search(rf"^.*const {root} = new THREE\.Group\(\);.*$", t, re.M).group(0)
     one(decl, decl + f"\n      const FEAT = {{}}; let __n = 0; const __tag = f => (FEAT[f] = FEAT[f] || []).push(...{root}.children.slice(__n));")
+    if name == 'option6':
+        one("\n      requestAnimationFrame(animate);\n    })();", COLUMN + HOOK6 + "      requestAnimationFrame(animate);\n    })();")
+        one('</head>', CSS6 + '\n</head>')
+        (out / f'{name}.html').write_text(t); print(name, 'ok'); continue
     hook = HOOK.replace('__EX__', 'true' if name in ('existing', 'option5') else 'false').replace('__EXTRA__', EXTRA[name])
     one("\n      animate();\n    })();", "\n      animate();\n" + ('' if name == 'existing' else COLUMN.replace('root.add', root + '.add')) + hook + "    })();")
     one('</head>', CSS + '\n</head>')
