@@ -64,9 +64,16 @@ M = {
   'dw': [("for (const dx of [620, 688])", "box(len(46), 0.06, 0.12, mats.brass, wx(dx)")],
   'sinkdoors': [("for (const dx of [743, 782])", "wx(dx === 743")]}),
 }
-# Option 5 is the existing kitchen with a counter across the entry, a gap in the peninsula and the island in the nook
-M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feats=dict(M['existing']['feats'],
-  newcounter=[("addDoubleDoorBase(len(118), 2.92", "addPrism([[494, 566]")]))
+# Option 5 starts from the existing kitchen: island induction, wall ovens, mixer lift, counter across the entry, gap in the peninsula
+E = M['existing']['feats']
+M['option5'] = dict(M['existing'], file='kitchen_redesign_option5_3d.html', feats=dict(
+  {k: E[k] for k in ('column', 'fridge', 'pen', 'island', 'base')},
+  demo=[("addWallSpan(165, 610, 198, 610", "wx(401.5), 8.2 + (H - 8.2) / 2"), ("addWallSpan(486, 606, 486, 678", None), ("addPanelDoor(len(80), 6.75, wx(237)", None)],
+  newcounter=[("const dw2Group = new THREE.Group()", "addPrism([[494, 566]")],
+  ovens=[("const ovenGroup = new THREE.Group()", "kitchenGroup.add(ovenGroup);")],
+  coffee=[("const coffeeGroup = new THREE.Group()", "kitchenGroup.add(coffeeGroup);")],
+  lift=[("const liftCab = new THREE.Group()", "kitchenGroup.add(liftCab);")],
+  uppers=E['uppers'], microwave=[("const mwGroup = new THREE.Group()", "kitchenGroup.add(mwGroup);")]))
 # Features drawn inside another object's group: (group, child material/position test) handled in the hook below.
 CSS = """<style>.hud-title,.hud-right,.score,.hint,#toast{display:none!important}.preset-bar{bottom:10px}
 @media(max-width:640px){.measure-label{font-size:10px!important;padding:2px 6px!important}}
@@ -129,7 +136,7 @@ EXTRA = {
           propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
  'option2': """        const special = s => { press('toggle-dims-btn', !!s.dims, dimG.visible); press('toggle-garage-btn', !!s.mixerUp, mixerUp); propsG.children.slice(1).forEach(o => o.visible = s.stools); };""",
 }
-EXTRA['option5'] = EXTRA['existing']
+EXTRA['option5'] = EXTRA['existing'].replace("const special = s => {", "const special = s => { check('chk-mixer', !!s.mixerUp); check('chk-induction', !!s.cooktop); dw2Group.visible = !!s.dw && !!s.newcounter;")
 SHELF_OUT = "        sinkG.children.filter(o => o.position.y > 5).forEach(o => { root.attach(o); FEAT.uppers.push(o); }); // shelf stays when the sink is off\n"
 EXTRA['option3'] = SHELF_OUT + EXTRA['option2']
 EXTRA['option4'] = EXTRA['option2'].replace("press('toggle-garage", "setTri(!!s.triangle); set('sinkdoors', s.pen); press('toggle-garage").replace("press('toggle-dims-btn', !!s.dims, dimG.visible);", "press('toggle-dims-btn', !!s.dims && !s.triangle, dimG.visible);")
