@@ -404,9 +404,8 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         bush.position.set(wx(tx), r * 0.9, wz(ty)); scene.add(bush);
       }
 
-      // Perimeter shell. Laundry walls, angled bay, right-hand wall past the counter and the old desk wall are all gone.
-      wallSpan(265, 173, 892, 173, H);
-      wallSpan(888, 173, 888, 262, H, 0.44, mats.wallPlaster); // short return that ends the counter run
+      // Perimeter shell. Laundry walls, angled bay, right-hand wall and the old desk wall are all gone.
+      wallSpan(265, 173, 1105, 173, H); // garage is behind this wall
       // Bay window squared off into a glass dining room (about 24 sq ft of new floor)
       __n = root.children.length;
       steelWindowSpan(265, 173, 72, 173, H, 4, 4);
@@ -414,8 +413,8 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       steelWindowSpan(165, 548, 72, 548, H, 2, 4);
       __tag('glass');
 
-      // Garage door, moved left into the old laundry space
-      const garageG = new THREE.Group(); garageG.position.set(wx(325), 0, wz(180));
+      // Garage door, at the right-hand end of the top wall
+      const garageG = new THREE.Group(); garageG.position.set(wx(836), 0, wz(180));
       box(len(108), 7.1, 0.10, mats.walnut, 0, 3.55, 0.03, garageG, false);
       box(len(96), 6.75, 0.12, mats.emeraldSolid, 0, 3.375, 0.08, garageG, false);
       for (const px of [-22, 22]) for (const [py, ph] of [[1.55, 2.2], [4.75, 3.1]]) box(len(36), ph, 0.04, mats.emerald, len(px), py, 0.15, garageG, false);
@@ -456,7 +455,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       const oldG = new THREE.Group(); oldG.visible = false; root.add(oldG);
       __tag('oldwalls');
       const oldMat = new THREE.MeshBasicMaterial({ color: 0xd9480f, transparent: true, opacity: 0.5, depthWrite: false });
-      for (const [x1, y1, x2, y2] of [[265,173,265,285],[165,285,431,285],[431,173,431,285],[165,285,72,355],[72,355,72,478],[72,478,165,548],[888,262,888,382],[165,610,486,610],[486,528,486,610],[318,610,318,710],[446,181,538,181]]) {
+      for (const [x1, y1, x2, y2] of [[265,173,265,285],[165,285,431,285],[431,173,431,285],[165,285,72,355],[72,355,72,478],[72,478,165,548],[888,177,888,382],[165,610,486,610],[486,528,486,610],[318,610,318,710],[446,181,538,181]]) {
         const m = wallSpan(x1, y1, x2, y2, y1 === 181 ? 6.75 : 8, 0.46, oldMat); m.castShadow = m.receiveShadow = false; oldG.add(m);
       }
 
@@ -476,34 +475,34 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // 2. THEATER BACK WALL: 48" BRASS-FRAMED HEARTH HOOD + GLOWING DISPLAY VITRINES
       // Full-height fluted emerald & Viola marble slab backsplash
-      box(len(395), 7.8, 0.10, mats.viola, wx(683), 6.2, wz(181), root, false, true);
+      box(len(395), 7.8, 0.10, mats.viola, wx(476.5), 6.2, wz(181), root, false, true);
       // Base cabinets & Viola marble counters across back wall
       __n = root.children.length;
-      box(len(395), 2.92, len(74), mats.emerald, wx(682.5), 1.46, wz(217));
-      box(len(395), 0.18, len(78), mats.viola, wx(682.5), 2.99, wz(217));
+      box(len(395), 2.92, len(74), mats.emerald, wx(476.5), 1.46, wz(217));
+      box(len(395), 0.18, len(78), mats.viola, wx(476.5), 2.99, wz(217));
       __tag('base');
       // 48" wide induction + teppanyaki cooktop
       __n = root.children.length;
-      box(len(136), 0.08, len(58), mats.blackGlass, wx(596), 3.09, wz(217));
-      for (const [bx, bz, br] of [[553,204,0.24],[596,204,0.32],[639,204,0.24],[553,229,0.22],[596,229,0.28],[639,229,0.22]]) {
+      box(len(136), 0.08, len(58), mats.blackGlass, wx(563), 3.09, wz(217));
+      for (const [bx, bz, br] of [[520,204,0.24],[563,204,0.32],[606,204,0.24],[520,229,0.22],[563,229,0.28],[606,229,0.22]]) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(br - 0.03, br, 24), mats.amberGlow);
         ring.rotation.x = -Math.PI / 2; ring.position.set(wx(bx), 3.14, wz(bz)); root.add(ring);
       }
       // Sculptural curved smoked-walnut & brass hearth hood
-      box(len(158), 0.45, len(56), mats.brass, wx(596), 5.95, wz(212));
-      box(len(154), 3.6, len(48), mats.walnut, wx(596), 7.95, wz(208));
-      box(len(162), 0.14, len(52), mats.brass, wx(596), 9.75, wz(208));
+      box(len(158), 0.45, len(56), mats.brass, wx(563), 5.95, wz(212));
+      box(len(154), 3.6, len(48), mats.walnut, wx(563), 7.95, wz(208));
+      box(len(162), 0.14, len(52), mats.brass, wx(563), 9.75, wz(208));
       // Brass pot rail + hanging copper/brass pans
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len(140), 12), mats.brass);
-      rail.rotation.z = Math.PI / 2; rail.position.set(wx(596), 4.7, wz(186)); root.add(rail);
-      for (const px of [551, 581, 611, 641]) {
+      rail.rotation.z = Math.PI / 2; rail.position.set(wx(563), 4.7, wz(186)); root.add(rail);
+      for (const px of [518, 548, 578, 608]) {
         const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.06, 16), mats.brass);
         pan.rotation.x = Math.PI / 2; pan.position.set(wx(px), 4.25, wz(187)); root.add(pan);
       }
       __tag('cooktop');
       // Twin glowing backlit amber glass-front spice/display vitrines flanking hood
       __n = root.children.length;
-      for (const vx of [730, 826]) {
+      for (const vx of [341, 437]) {
         box(len(86), 4.4, len(38), mats.walnut, wx(vx), 7.2, wz(195));
         box(len(76), 3.9, 0.06, mats.warmGlow, wx(vx), 7.2, wz(211), root, false);
         box(len(78), 3.95, 0.04, mats.glass, wx(vx), 7.2, wz(214.5), root, false);
@@ -513,8 +512,8 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // DW #1 on back wall + Right-wall cleanup sink & brass arch faucet
       __n = root.children.length;
-      box(len(62), 2.35, 0.06, mats.blackGlass, wx(698), 1.42, wz(253.5), root, false);
-      const dw1DoorG = new THREE.Group(); dw1DoorG.position.set(wx(698), 0.22, wz(254.5));
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(461), 1.42, wz(253.5), root, false);
+      const dw1DoorG = new THREE.Group(); dw1DoorG.position.set(wx(461), 0.22, wz(254.5));
       box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw1DoorG);
       box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, 0.07, dw1DoorG, false);
       root.add(dw1DoorG);
@@ -522,7 +521,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // Sink on the back wall, between the two dishwashers
       __n = root.children.length;
-      const sinkG = new THREE.Group(); sinkG.position.set(wx(772), 0, wz(220));
+      const sinkG = new THREE.Group(); sinkG.position.set(wx(387), 0, wz(220));
       box(len(76), 0.06, len(48), mats.stainless, 0, 3.07, 0, sinkG, false);
       box(len(32), 0.04, len(36), mats.blackGlass, -len(18), 3.09, 0.02, sinkG, false);
       box(len(32), 0.04, len(36), mats.blackGlass, len(18), 3.09, 0.02, sinkG, false);
@@ -533,15 +532,15 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       __tag('sink');
       // DW #2, on the other side of the sink
       __n = root.children.length;
-      box(len(62), 2.35, 0.06, mats.blackGlass, wx(846), 1.42, wz(253.5), root, false);
-      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(846), 0.22, wz(254.5));
+      box(len(62), 2.35, 0.06, mats.blackGlass, wx(313), 1.42, wz(253.5), root, false);
+      const dw2DoorG = new THREE.Group(); dw2DoorG.position.set(wx(313), 0.22, wz(254.5));
       box(len(66), 2.5, 0.08, mats.stainless, 0, 1.25, 0, dw2DoorG);
       box(len(48), 0.06, 0.12, mats.brass, 0, 2.30, 0.07, dw2DoorG, false);
       root.add(dw2DoorG);
       __tag('dw');
 
-      // 3. HERO CENTERPIECE: 11' 0" x 3' 7" CAPSULE ISLAND, centred on the range (sx: 409..783, sy: 394..518)
-      const islG = new THREE.Group(); islG.position.set(wx(596), 0, wz(456));
+      // 3. HERO CENTERPIECE: 11' 0" x 3' 7" CAPSULE ISLAND (sx: 403..777, sy: 394..518)
+      const islG = new THREE.Group(); islG.position.set(wx(590), 0, wz(456));
       const islLen = len(250), islD = len(124), rad = islD / 2;
       // Fluted base, set back 15" on the stool side for knee space
       const bLen = len(280), bRad = len(39), bZ = -len(20);
@@ -637,7 +636,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       __tag('stools');
 
       // Suspended Brass & Herb Rack floating majestically over the Monolith!
-      rackG.position.set(wx(596), 7.1, wz(450));
+      rackG.position.set(wx(590), 7.1, wz(450));
       for (const rx of [-3.6, 3.6]) {
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.1, 8), mats.brass);
         rod.position.set(rx, 2.05, 0); rackG.add(rod);
@@ -696,7 +695,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       // Fluted Emerald Integrated 36" Fridge
       __n = root.children.length;
-      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(434), 0, wz(214));
+      const fridgeG = new THREE.Group(); fridgeG.position.set(wx(725), 0, wz(214));
       box(len(100), 6.5, len(60), mats.emeraldSolid, 0, 3.25, -len(2), fridgeG);
       box(len(94), 6.0, 0.08, mats.warmGlow, 0, 3.2, len(28.5), fridgeG, false);
       const frLeftDoorG = new THREE.Group(); frLeftDoorG.position.set(-len(50), 0, len(30));
@@ -708,7 +707,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       box(0.08, 2.6, 0.14, mats.brass, -len(43), 3.6, len(5.5), frRightDoorG);
       fridgeG.add(frRightDoorG);
       root.add(fridgeG);
-      box(len(102), 2.1, len(68), mats.walnut, wx(434), 7.55, wz(214));
+      box(len(102), 2.1, len(68), mats.walnut, wx(725), 7.55, wz(214));
       __tag('fridge');
 
       // Espresso bar beside the ovens, also the landing counter for hot trays, with a lit wine cabinet above
@@ -750,7 +749,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       scene.add(sun);
       const fill = new THREE.DirectionalLight(0xe4eeff, 0.48); fill.position.set(18, 14, 18); scene.add(fill);
       const pSky = new THREE.PointLight(0xfff8ec, 0.85, 30, 1.3); pSky.position.set(wx(540), 9.6, wz(385)); scene.add(pSky);
-      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(596), 5.6, wz(440)); scene.add(pRack);
+      const pRack = new THREE.PointLight(0xffcf78, 0.72, 22, 1.5); pRack.position.set(wx(590), 5.6, wz(440)); scene.add(pRack);
       const pAlcove = new THREE.PointLight(0xffc970, 0.65, 18, 1.5); pAlcove.position.set(wx(300), 6.2, wz(590)); scene.add(pAlcove);
 
       // 7. STYLIZED BAKER AVATAR (for 3rd-Person Scale Check)
@@ -781,13 +780,13 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
       // 8. STREET VIEW HOTSPOTS
       const HOTSPOTS = [
         { id: 'atrium',  label: 'Atrium View',     sx: 925, sy: 510, yaw:  1.28 },
-        { id: 'mixer',   label: 'Monolith Mixer',  sx: 385, sy: 350, yaw: -2.42 },
+        { id: 'mixer',   label: 'Monolith Mixer',  sx: 422, sy: 300, yaw: -2.60 },
         { id: 'garden',  label: 'Glass Dining',    sx: 372, sy: 545, yaw:  0.95 },
-        { id: 'garage',  label: 'Garage Door',     sx: 330, sy: 385, yaw:  0.02 },
-        { id: 'range',   label: 'Hearth Range',    sx: 596, sy: 330, yaw:  0.05 },
+        { id: 'garage',  label: 'Garage Door',     sx: 836, sy: 390, yaw:  0.02 },
+        { id: 'range',   label: 'Hearth Range',    sx: 575, sy: 335, yaw:  0.05 },
         { id: 'wine',    label: 'Laundry & Ovens', sx: 352, sy: 385, yaw:  2.89 },
         { id: 'stools',  label: "Chef's Bar",      sx: 625, sy: 620, yaw:  0.05 },
-        { id: 'sink',    label: 'Sink Wall',       sx: 745, sy: 345, yaw: -0.15 }
+        { id: 'sink',    label: 'Sink Wall',       sx: 335, sy: 365, yaw: -0.33 }
       ];
 
       const hotspotGroup = new THREE.Group(); scene.add(hotspotGroup);
@@ -851,7 +850,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
       function clampPosition(x, z) {
         let sx = Math.max(145, Math.min(1010, toSx(x)));
-        let sy = Math.max(sx > 383 && sx < 900 ? 275 : 205, Math.min(680, toSy(z)));
+        let sy = Math.max(sx > 268 && sx < 785 ? 275 : 205, Math.min(680, toSy(z)));
         if (sx < 425 && sy > 590) sy = 590;
         return [wx(sx), wz(sy)];
       }
@@ -977,7 +976,7 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
         mctx.clearRect(0, 0, mm.width, mm.height);
         mctx.fillStyle = '#111a18'; mctx.fillRect(0, 0, mm.width, mm.height);
         mctx.beginPath();
-        const fp = [[72,175],[885,175],[885,262],[1010,262],[1010,695],[407,695],[407,692],[262,692],[262,710],[165,710],[165,548],[72,548]];
+        const fp = [[72,175],[1010,175],[1010,695],[407,695],[407,692],[262,692],[262,710],[165,710],[165,548],[72,548]];
         mctx.moveTo(mx(fp[0][0]), my(fp[0][1]));
         for (let i = 1; i < fp.length; i++) mctx.lineTo(mx(fp[i][0]), my(fp[i][1]));
         mctx.closePath(); mctx.fillStyle = '#1f332c'; mctx.fill();
@@ -985,13 +984,13 @@ button:focus-visible{outline:3px solid #fbbf24;outline-offset:1px}
 
         const rct = (x1, y1, x2, y2, col) => { mctx.fillStyle = col; mctx.fillRect(mx(x1), my(y1), mx(x2) - mx(x1), my(y2) - my(y1)); };
         rct(172, 618, 400, 686, '#5a3d2b'); // Wine/Oven/Fridge wall
-        rct(383, 179, 881, 255, '#1c5345'); // Back hearth line
-        rct(277, 172, 373, 181, '#e0b05c'); // Garage door
+        rct(279, 179, 776, 255, '#1c5345'); // Back hearth line
+        rct(788, 170, 884, 181, '#e0b05c'); // Garage door
         mctx.fillStyle = '#9b542c'; mctx.beginPath(); mctx.arc(mx(194), my(410), 20, 0, Math.PI * 2); mctx.fill(); // Dining table
         // Pill monolith island
         mctx.fillStyle = '#b8873a';
         mctx.beginPath();
-        mctx.roundRect(mx(409), my(394), mx(783) - mx(409), my(518) - my(394), 22);
+        mctx.roundRect(mx(403), my(394), mx(777) - mx(403), my(518) - my(394), 22);
         mctx.fill();
 
         HOTSPOTS.forEach(h => {
