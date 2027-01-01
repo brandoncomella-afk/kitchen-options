@@ -198,6 +198,29 @@ HOOK6 = """
       window.__feat = FEAT;
       parent.postMessage({ ready: true }, '*');
 """
+# Option 7 has its own viewer and marks each part with the feature it belongs to, so its hook only reads those marks
+FILE7 = 'kitchen_redesign_option7_clock_hand_3d.html'
+CSS7 = """<style>.card{display:none!important}@media(max-width:640px){.views{top:8px;right:8px;gap:4px;width:116px}.views button{min-height:34px;font-size:12px;padding:0 6px}.hand{bottom:8px;padding:8px 10px}.hand label{margin-bottom:4px}}</style>
+<meta name="robots" content="noindex,nofollow">"""
+HOOK7 = """
+  // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
+  cb.style.display = db.style.display = 'none'; go('Eye level', true); put();
+  let shared = null, want = true, above = false;
+  for (const n in VIEWS) vbs[n].addEventListener('click', () => { above = n === 'From above'; ceil = want && !above; syncC(); });
+  const hemi = scene.children.find(o => o.isHemisphereLight), glow = new THREE.PointLight(0xffc98a, 0, 30, 1.6); glow.position.set(CX - 5, 8.5, CZ - 5); scene.add(glow);
+  const evening = on => { sun.intensity = on ? .1 : 1.15; hemi.intensity = on ? .3 : .78; glow.intensity = on ? 1.5 : 0; scene.background.set(on ? 0x2a3140 : 0xcfd6da); mats.sky.emissiveIntensity = on ? .04 : .7; mats.sky.color.set(on ? 0x1b2436 : 0xdceefa); mats.ovenGlow.emissiveIntensity = on ? 1 : .45; };
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data) return;
+    const s = e.data.state;
+    if (s) {
+      scene.traverse(o => { const f = o.userData.feat; if (f && f in s) o.visible = s[f]; });
+      api.oldG.visible = !!s.oldwalls; dims = !!s.dims; dimG.visible = dims; want = s.ceiling; ceil = want && !above; syncC(); evening(!!s.evening);
+    }
+    if (e.data.cam) shared = e.data.cam;
+    if (e.data.ask === 'cam') parent.postMessage({ cam: above ? [tgt.x, tgt.y, tgt.z, Math.min(50, di), az, Math.max(.06, po)] : shared, id: e.data.id }, '*');
+  });
+  parent.postMessage({ ready: true }, '*');
+"""
 COLUMN = """
       // Existing column, at its position in the existing-kitchen model (off unless switched on)
       { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xd9480f, roughness: 0.6 });
@@ -220,6 +243,11 @@ EXTRA['option3'] = SHELF_OUT + EXTRA['option2']
 EXTRA['option4'] = EXTRA['option2'].replace("press('toggle-garage", "setTri(!!s.triangle); set('sinkdoors', s.pen); press('toggle-garage").replace("press('toggle-dims-btn', !!s.dims, dimG.visible);", "press('toggle-dims-btn', !!s.dims && !s.triangle, dimG.visible);")
 
 EXTRA['option1'] = SHELF_OUT + EXTRA['option1']
+
+t = (src / FILE7).read_text()
+for a, h in (("  (function loop() {", HOOK7 + "  (function loop() {"), ('</head>', CSS7 + '\n</head>')):
+    assert t.count(a) == 1, ('option7', a); t = t.replace(a, h)
+(out / 'option7.html').write_text(t); print('option7 ok')
 
 for name, m in M.items():
     t = (src / m['file']).read_text()

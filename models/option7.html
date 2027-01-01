@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Option 7: The Clock Hand Kitchen</title>
+<meta name="claude:search" content="Interactive 3D kitchen concept. A cobalt blue island swings like a clock hand around a fixed column, along a curved counter and a tiled wall that shades from pale dough to burnt crust. Drag a slider or press Range, Sink, Fridge, Table or Party to move the island, and switch views, ceiling and dimensions." />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#cfd6da;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;color:#171a22}
+#view{position:fixed;inset:0;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+.card{position:fixed;left:16px;top:16px;width:250px;background:#fffffff2;border-radius:4px;padding:14px 16px}
+h1{font-size:17px;line-height:1.2;font-weight:650}.card p{font-size:13px;line-height:1.45;margin-top:6px;color:#454b58}
+.views{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:stretch;width:138px}
+button{font:600 13px/1 inherit;font-family:inherit;min-height:40px;padding:0 12px;border:0;border-radius:4px;background:#fffffff2;color:#171a22;cursor:pointer}
+button:hover{background:#e4e9fb}button[aria-pressed=true]{background:#1738b8;color:#fff}
+:focus-visible{outline:3px solid #f0a13a;outline-offset:2px}
+.hand{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));background:#fffffff2;border-radius:4px;padding:12px 14px}
+.stops{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.stops button{background:#e9ecf3;padding:0 4px}.stops button[aria-pressed=true]{background:#1738b8}
+.hand label{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;margin-bottom:10px;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#1738b8;height:24px;min-width:0}
+.tag{position:fixed;transform:translate(-50%,-50%);font-size:12px;font-weight:650;background:#171a22;color:#fff;padding:4px 7px;border-radius:3px;pointer-events:none;white-space:nowrap}
+@media(max-width:640px){.card{width:calc(100vw - 186px);padding:10px 12px}.card p{display:none}.views{width:122px}h1{font-size:15px}.stops button{font-size:12px}}
+</style>
+<style>.card{display:none!important}@media(max-width:640px){.views{top:8px;right:8px;gap:4px;width:116px}.views button{min-height:34px;font-size:12px;padding:0 6px}.hand{bottom:8px;padding:8px 10px}.hand label{margin-bottom:4px}}</style>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<div id="view"></div>
+<div class="card"><h1>Option 7: The Clock Hand Kitchen</h1><p>The island swings around the column you already have. Drag the slider to point it at the job. Drag the room to look around, and scroll or pinch to zoom.</p></div>
+<div class="views" id="views"></div>
+<div class="hand"><label for="ang">Swing the island<input id="ang" type="range" min="84" max="244" step="0.5" value="118"></label><div class="stops" id="stops"></div></div>
+<script>
+(function () {
+  // Plan units match the other models: 1 ft = 34 px. sx runs right, sy runs toward the living room.
+  const S = 1 / 34, wx = sx => (sx - 505) * S, wz = sy => (sy - 400) * S, D2R = Math.PI / 180;
+  const C = { sx: 888, sy: 488 }, CX = wx(C.sx), CZ = wz(C.sy);   // today's column, kept
+  const R = { hand: 9, track: 8.35, front: 13, back: 15.2 }, H = 10.5;
+  const ITEMS = { ovens: [66, 77], landR: [77, 84], range: [84, 97.2], landL: [97.2, 104], dw1: [104, 112.8], sink: [112.8, 123.8], dw2: [123.8, 132.6], fridge: [132.6, 145.8] };
+  const STOPS = [['Range', 90.6], ['Sink', 118], ['Fridge', 139], ['Table', 180], ['Party', 232]];
+  const P = (r, a) => [CX + r * Math.cos(a * D2R), CZ - r * Math.sin(a * D2R)];
+
+  const mats = {}, M = (n, color, roughness, metalness, o) => mats[n] = new THREE.MeshStandardMaterial(Object.assign({ color, roughness, metalness: metalness || 0 }, o));
+  M('terrazzo', 0xc3cbd0, .35); M('woodFloor', 0xa8794e, .5); M('plaster', 0xe9e8e4, .95); M('ceiling', 0xf1f0ec, .95, 0, { side: THREE.DoubleSide });
+  M('cobalt', 0x1738b8, .12, .05); M('basalt', 0x2b2d30, .6); M('ash', 0xdcc29a, .5); M('rib', 0xe0c8a2, .55); M('copper', 0xb8683a, .28, .9);
+  M('brass', 0xbd9146, .3, .9); M('steel', 0xb9bdc1, .3, .9); M('dark', 0x16171a, .5, .3); M('blackGlass', 0x08090b, .06, .2); M('leather', 0x9a5526, .5);
+  M('glass', 0xcfe6ee, .05, 0, { transparent: true, opacity: .22 }); M('led', 0xfff0d2, .4, 0, { emissive: 0xffd9a0, emissiveIntensity: 1 }); M('sky', 0xdceefa, .2, 0, { emissive: 0xcfe6fa, emissiveIntensity: .7, side: THREE.DoubleSide });
+  M('bread', 0xa9652b, .8); M('dough', 0xead9b8, .8); M('linen', 0xe7e3da, .95); M('mixerRed', 0xb91c1c, .2, .25); M('door', 0x6e7f86, .6); M('mullion', 0x22262b, .5, .4); M('grass', 0x7f9a5c, 1);
+  // The wall bakes: pale dough by the fridge, golden by the sink, burnt by the ovens.
+  const NB = 24, stops = [[0, 0xecdcbc], [.22, 0xe3bd7a], [.42, 0xcf8d3c], [.6, 0xa3561f], [.78, 0x5b2a14], [1, 0x1b1412]];
+  const crust = t => { t = Math.min(1, Math.max(0, t)); let i = 0; while (i < stops.length - 2 && t > stops[i + 1][0]) i++; const a = stops[i], b = stops[i + 1]; return new THREE.Color(a[1]).lerp(new THREE.Color(b[1]), (t - a[0]) / (b[0] - a[0])); };
+  for (let i = 0; i < NB; i++) { M('tile' + i, crust(i / (NB - 1)).getHex(), .16); M('bake' + i, crust(i / (NB - 1)).getHex(), .55); }
+  const bakeT = a => (146 - a) / 76, bin = t => Math.max(0, Math.min(NB - 1, Math.round(t * (NB - 1))));
+  const bakeMat = a => mats['bake' + bin(bakeT(a))];
+
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd6da);
+  const G = {}; for (const n of ['shell', 'apse', 'ceil', 'hub', 'island', 'bay', 'south', 'living', 'outside']) { G[n] = new THREE.Group(); scene.add(G[n]); }
+  let feat = ''; // feature name stored on each part, so a viewer can show or hide it
+  const mesh = (g, m, p) => { const o = new THREE.Mesh(g, m); o.userData.feat = feat; o.castShadow = m !== mats.glass && m !== mats.sky; o.receiveShadow = true; p.add(o); return o; };
+  const box = (w, h, d, m, x, y, z, p, ry) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); if (ry) o.rotation.y = ry; return o; };
+  const cyl = (r0, r1, h, m, x, y, z, p, seg) => { const o = mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 40), m, p); o.position.set(x, y, z); return o; };
+  const geo = (V, F) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V.flat(), 3)); g.setIndex(F.flat()); const q = g.toNonIndexed(); q.computeVertexNormals(); return q; };
+  // Solid prism from a plan outline [x,z] (counter-clockwise or clockwise, both work)
+  function prism(pts, y0, y1, m, p) {
+    const s = new THREE.Shape(pts.map(q => new THREE.Vector2(q[0], -q[1])));
+    const g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return mesh(g, m, p);
+  }
+  const arc = (r, a0, a1, step) => { const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / (step || 1))), o = []; for (let i = 0; i <= n; i++) o.push(P(r, a0 + (a1 - a0) * i / n)); return o; };
+  const sector = (r0, r1, a0, a1, y0, y1, m, p) => prism([...arc(r0, a0, a1), ...arc(r1, a1, a0)], y0, y1, m, p);
+  const wall = (x0, y0, x1, y1, h0, h1, p, m) => box((x1 - x0) * S, h1 - h0, (y1 - y0) * S, m || mats.plaster, wx((x0 + x1) / 2), (h0 + h1) / 2, wz((y0 + y1) / 2), p || G.shell);
+  const pipe = (pts, r, m, p) => { const c = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q)), false, 'catmullrom', .15); return mesh(new THREE.TubeGeometry(c, 48, r, 12), m, p); };
+
+  // ---------------------------------------------------------------- floor
+  const px = q => [wx(q[0]), wz(q[1])];
+  // kitchen floor edge follows a 10.6 ft circle on the living room side
+  const RF = 10.6, edge = [];
+  for (let a = 200.5; a <= 360 + 54; a += 1.5) { const q = P(RF, a); edge.push([Math.min(q[0], wx(1105)), q[1]]); }
+  prism([[wx(1105), wz(84)], ...arc(15.3, 66, 146), px([462, 173]), px([265, 173]), px([265, 285]), px([165, 285]), px([72, 355]), px([72, 478]), px([165, 548]), px([165, 610]), px([486, 610]), ...edge.filter(q => q[0] > wx(486))], -.2, 0, mats.terrazzo, G.shell);
+  wall(486, 560, 1105, 940, -.25, -.03, G.shell, mats.woodFloor); wall(165, 610, 486, 720, -.25, -.03, G.shell, mats.woodFloor);
+  sector(R.track - .05, R.track + .05, 80, 250, -.02, .012, mats.brass, G.shell);          // flush track under the outer wheels
+  for (const [n, a] of STOPS) sector(9.15, 9.27, a - 1.1, a + 1.1, -.02, .012, mats.brass, G.shell);
+  // ---------------------------------------------------------------- walls
+  wall(253, 165, 462, 173, 0, H); wall(253, 165, 265, 285, 0, H); wall(165, 277, 265, 285, 0, H);
+  const gd = new THREE.Group(); gd.position.set(wx(372), 0, wz(174)); G.shell.add(gd);
+  box(3.3, 7.1, .16, mats.ash, 0, 3.55, .02, gd); box(2.9, 6.85, .2, mats.door, 0, 3.42, .06, gd); cyl(.05, .05, .3, mats.copper, 1.25, 3.2, .22, gd, 12);
+  box(.45 * 3.1, 1.5, 1.4, mats.ash, wx(289), .75, wz(198), G.shell);                       // drop bench
+  sector(R.back, R.back + .45, 64.4, 146.4, 0, H, mats.plaster, G.apse);
+  prism([P(12.95, 65.9), P(15.6, 65.9), [wx(1105), P(15.6, 65.9)[1]], [wx(1105), P(12.95, 65.9)[1]]], 0, H, mats.plaster, G.shell);
+  wall(1105, -60, 1113, 940, 0, H, G.living); wall(478, 940, 1113, 948, 0, H, G.living); wall(478, 618, 486, 940, 0, H, G.living);
+  // south wall: pantry door stays, old desk recess becomes the coffee bar
+  wall(157, 548, 165, 720, 0, H, G.south); wall(157, 610, 197, 618, 0, H, G.south); wall(277, 610, 330, 618, 0, H, G.south); wall(197, 610, 277, 618, 7, H, G.south); wall(330, 610, 486, 618, 0, H, G.south);
+  wall(197, 608, 277, 616, 0, 7, G.south, mats.door); wall(318, 551, 330, 610, 0, H, G.south); wall(330, 551, 478, 610, 7.7, H, G.south); wall(476, 562, 486, 610, 0, H, G.south);
+  feat = 'coffee'; wall(330, 551, 398, 608, 0, 7.7, G.south, mats.bake6);
+  box(66 * S, 1.5, .05, mats.blackGlass, wx(364), 4.45, wz(550.5), G.south); box(1.9, .1, .1, mats.copper, wx(364), 5.35, wz(549), G.south); box(1.1, .35, .06, mats.steel, wx(364), 4.1, wz(549.5), G.south);
+  wall(398, 553, 476, 608, 0, 2.9, G.south, mats.bake6); wall(398, 551, 476, 608, 2.9, 3.05, G.south, mats.basalt); wall(398, 575, 476, 608, 5.2, 5.28, G.south, mats.ash); wall(398, 575, 476, 608, 6.4, 6.48, G.south, mats.ash);
+  for (let i = 0; i < 6; i++) { cyl(.13, .1, .28, i % 2 ? mats.dough : mats.cobalt, wx(408 + i * 11.5), 5.42, wz(590), G.south, 24); cyl(.15, .15, .5, mats.linen, wx(408 + i * 11.5), 6.73, wz(592), G.south, 24); }
+  feat = '';
+  // ---------------------------------------------------------------- bay window (today's opening, one sheet of glass per side)
+  const bayPts = [[165, 285], [72, 355], [72, 478], [165, 548]];
+  for (let i = 0; i < 3; i++) {
+    const a = px(bayPts[i]), b = px(bayPts[i + 1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    box(L, 1.35, .3, mats.plaster, mx, .675, mz, G.bay, ry); box(L, H - 8.5, .3, mats.plaster, mx, (H + 8.5) / 2, mz, G.bay, ry); box(L - .2, 7.15, .04, mats.glass, mx, 4.925, mz, G.bay, ry);
+    for (const y of [1.4, 8.45]) box(L, .12, .22, mats.mullion, mx, y, mz, G.bay, ry);
+    // bench
+    const nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, sg = (nx * (wx(200) - mx) + nz * (wz(416) - mz)) > 0 ? 1 : -1, off = .95 * sg;
+    feat = 'dining'; box(L - (i === 1 ? .6 : 1.0), 1.3, 1.45, mats.ash, mx + nx * off, .65, mz + nz * off, G.bay, ry); box(L - (i === 1 ? .6 : 1.0), .26, 1.5, mats.leather, mx + nx * off, 1.43, mz + nz * off, G.bay, ry); feat = '';
+  }
+  for (const q of bayPts) cyl(.11, .11, 7.2, mats.mullion, wx(q[0]), 4.9, wz(q[1]), G.bay, 12);
+  feat = 'dining'; cyl(2.1, 2.1, .13, mats.ash, wx(188), 2.42, wz(416), G.bay, 72); cyl(.28, .75, 2.36, mats.basalt, wx(188), 1.18, wz(416), G.bay, 48);
+  for (const [a, rr] of [[-50, 2.55], [0, 2.7], [50, 2.55]]) { const g = new THREE.Group(); g.position.set(wx(188) + rr * Math.cos(a * D2R), 0, wz(416) + rr * Math.sin(a * D2R)); g.rotation.y = -a * D2R; G.bay.add(g); cyl(.72, .72, .16, mats.ash, 0, 1.48, 0, g); for (const k of [45, 135, 225, 315]) cyl(.05, .05, 1.42, mats.ash, .52 * Math.cos(k * D2R), .71, .52 * Math.sin(k * D2R), g, 12); const bk = mesh(new THREE.TorusGeometry(.7, .09, 12, 40, Math.PI), mats.ash, g); bk.rotation.set(Math.PI / 2, 0, -Math.PI / 2); bk.position.y = 2.35; for (const k of [-60, 0, 60]) cyl(.045, .045, .85, mats.ash, .7 * Math.cos(k * D2R), 1.93, .7 * Math.sin(k * D2R), g, 12); }
+  // ---------------------------------------------------------------- baking wall: glazed scale tiles
+  feat = 'tiles'; (function () {
+    const acc = {}; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const wA = .56 / R.back / D2R, rowH = .31, out = [[-.5, .30], [-.5, -.04], [-.46, -.16], [-.36, -.29], [-.2, -.38], [0, -.41], [.2, -.38], [.36, -.29], [.46, -.16], [.5, -.04], [.5, .30]];
+    for (let j = 0; j < 26; j++) for (let i = 0; i < 44; i++) {
+      const a = 65.8 + (i + (j % 2) * .5) * wA, y = 3.1 + j * rowH; if (a > 145.6 || y > H || ((a > 132.3 || a < 77.3) && y < 7.9)) continue;
+      const t = bakeT(a) + (rnd() - .5) * .10 + .07 * Math.sin(j * .55 + a * .09), b = bin(t), q = acc[b] = acc[b] || { V: [], F: [] }, o = q.V.length, dr = (rnd() - .5) * .012, k = .965;
+      const pt = (u, v, d) => { const p = P(R.back - d - dr, a + u * wA * k); return [p[0], Math.min(H - .01, y + v), p[1]]; };
+      for (const [u, v] of out) q.V.push(pt(u, v, .035 + (.3 - v) * .085)); for (const [u, v] of out) q.V.push(pt(u * .86, v * .88, .065 + (.3 - v) * .085)); q.V.push(pt(0, 0, .115));
+      for (const [u, v] of out) q.V.push(pt(u, v, 0));
+      const n = out.length; for (let e = 0; e < n; e++) { const f = (e + 1) % n; q.F.push([o + e, o + f, o + n + f], [o + e, o + n + f, o + n + e], [o + n + e, o + n + f, o + 2 * n], [o + 2 * n + 1 + e, o + f, o + e], [o + 2 * n + 1 + e, o + 2 * n + 1 + f, o + f]); }
+    }
+    for (const b in acc) { const o = mesh(geo(acc[b].V, acc[b].F), mats['tile' + b], G.apse); o.material.side = THREE.DoubleSide; }
+  })();
+  // ---------------------------------------------------------------- curved run
+  const I = ITEMS, mid = k => (I[k][0] + I[k][1]) / 2;
+  feat = 'base'; sector(13.35, 15.15, I.landR[0], I.fridge[0], 0, .34, mats.dark, G.apse); sector(13.1, 15.15, I.landR[0], I.fridge[0], .34, 2.9, mats.dark, G.apse);
+  // counter, with the sink opening left out
+  sector(12.95, 15.2, I.landR[0], 113.9, 2.9, 3.06, mats.basalt, G.apse); sector(12.95, 15.2, 122.7, I.fridge[0], 2.9, 3.06, mats.basalt, G.apse); sector(12.95, 13.35, 113.9, 122.7, 2.9, 3.06, mats.basalt, G.apse); sector(14.75, 15.2, 113.9, 122.7, 2.9, 3.06, mats.basalt, G.apse);
+  feat = 'sink'; sector(13.35, 14.75, 113.9, 122.7, 2.905, 2.93, mats.steel, G.apse); sector(13.43, 14.67, 114.3, 122.3, 2.93, 2.935, mats.dark, G.apse);
+  feat = 'base'; const fronts = (k, n, rows, m) => { const [a0, a1] = I[k], w = (a1 - a0) / n; for (let i = 0; i < n; i++) for (const [y0, y1] of rows) sector(13, 13.1, a0 + i * w + .1, a0 + (i + 1) * w - .1, y0, y1, m || bakeMat(a0 + (i + .5) * w), G.apse); };
+  const drawers = [[.36, 1.36], [1.42, 2.2], [2.26, 2.8]];
+  fronts('landR', 1, drawers); fronts('landL', 1, drawers); fronts('range', 2, [[.36, 1.55], [1.62, 2.8]]); fronts('sink', 2, [[.36, 2.8]]); feat = 'dw'; fronts('dw1', 1, [[.36, 2.8]]); fronts('dw2', 1, [[.36, 2.8]]);
+  for (const k of ['dw1', 'dw2']) sector(12.86, 12.92, I[k][0] + 1, I[k][1] - 1, 2.5, 2.56, mats.copper, G.apse), sector(12.9, 13.02, I[k][0] + 1, I[k][0] + 1.3, 2.5, 2.56, mats.copper, G.apse), sector(12.9, 13.02, I[k][1] - 1.3, I[k][1] - 1, 2.5, 2.56, mats.copper, G.apse);
+  // range top, hood, pot filler
+  feat = 'cooktop'; sector(13.2, 14.75, 84.5, 96.7, 3.06, 3.09, mats.blackGlass, G.apse);
+  for (const [a, r, q] of [[87, 13.6, .33], [87, 14.35, .26], [90.6, 13.98, .42], [94.2, 13.6, .26], [94.2, 14.35, .33]]) { const p = P(r, a), o = mesh(new THREE.TorusGeometry(q, .01, 8, 60), mats.steel, G.apse); o.rotation.x = Math.PI / 2; o.position.set(p[0], 3.092, p[1]); }
+  (function () { const lo = [...arc(13.35, 84.4, 96.8), ...arc(15.1, 96.8, 84.4)], hi = [...arc(14.5, 88.2, 93), ...arc(15.1, 93, 88.2)];
+    const n0 = arc(13.35, 84.4, 96.8).length, n1 = arc(14.5, 88.2, 93).length, re = (A, n) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * (A.length - 1), k = Math.min(A.length - 2, Math.floor(t)), f = t - k; return [A[k][0] + (A[k + 1][0] - A[k][0]) * f, A[k][1] + (A[k + 1][1] - A[k][1]) * f]; });
+    const N = 14, L0 = [...re(lo.slice(0, n0), N), ...re(lo.slice(n0), N)], L1 = [...re(hi.slice(0, n1), N), ...re(hi.slice(n1), N)], K = 14, V = [], F = [], m = 2 * N;
+    for (let k = 0; k <= K; k++) { const t = k / K, e = Math.pow(1 - t, 2.4); for (let i = 0; i < m; i++) V.push([L1[i][0] + (L0[i][0] - L1[i][0]) * e, 6.35 + t * (H - 6.35), L1[i][1] + (L0[i][1] - L1[i][1]) * e]); }
+    for (let k = 0; k < K; k++) for (let i = 0; i < m; i++) { const j = (i + 1) % m, a = k * m + i, b = k * m + j; F.push([a, b, b + m], [a, b + m, a + m]); }
+    const ho = mesh(geo(V, F), mats.copper, G.apse); ho.material.side = THREE.DoubleSide; sector(13.37, 15.08, 84.5, 96.7, 6.3, 6.42, mats.dark, G.apse); for (const a of [88, 93.2]) { const p = P(14, a); cyl(.13, .13, .03, mats.led, p[0], 6.29, p[1], G.apse, 24); } })();
+  feat = 'filler'; (function () { const y = 4.75, w = P(15.1, 90.6), w2 = P(14.98, 90.6), e = P(14.5, 93.6), f = P(14.0, 90.9), c = p => [p[0], y, p[1]]; const pl = cyl(.13, .13, .05, mats.copper, w2[0], y, w2[1], G.apse, 24); pl.rotation.x = Math.PI / 2; pipe([c(w), c(w2), c(e)], .035, mats.copper, G.apse); cyl(.06, .06, .2, mats.copper, e[0], y, e[1], G.apse, 16); pipe([c(e), c(f)], .035, mats.copper, G.apse); pipe([c(f), [f[0], y - .1, f[1]], [f[0], y - .42, f[1]]], .035, mats.copper, G.apse); })();
+  feat = 'sink'; (function () { const b = P(14.95, 118.3), t = P(14.2, 118.3); pipe([[b[0], 3.06, b[1]], [b[0], 4.2, b[1]], [(b[0] * .7 + t[0] * .3), 4.62, (b[1] * .7 + t[1] * .3)], [(b[0] * .25 + t[0] * .75), 4.55, (b[1] * .25 + t[1] * .75)], [t[0], 4.0, t[1]]], .045, mats.copper, G.apse); const k = P(14.95, 120); cyl(.045, .05, .3, mats.copper, k[0], 3.2, k[1], G.apse, 16); })();
+  // ovens: two stacked 30" ovens over a proofing drawer, all curved into the black end of the wall
+  feat = 'ovens'; (function () { const [a0, a1] = I.ovens; sector(13.1, 15.15, a0, a1, 0, 7.75, mats.dark, G.apse); const pn = (y0, y1, m, e, r) => sector(r || 13, 13.1, a0 + e, a1 - e, y0, y1, m, G.apse);
+    pn(.15, .78, mats.bake23, .12); pn(.82, 1.72, mats.bake23, .12); pn(1.76, 4.1, mats.blackGlass, .12); pn(4.14, 6.48, mats.blackGlass, .12); pn(6.52, 7.75, mats.bake23, .12);
+    for (const y of [1.55, 3.78, 6.16]) sector(12.84, 12.9, a0 + 1, a1 - 1, y, y + .07, mats.copper, G.apse), sector(12.88, 13.02, a0 + 1, a0 + 1.35, y, y + .07, mats.copper, G.apse), sector(12.88, 13.02, a1 - 1.35, a1 - 1, y, y + .07, mats.copper, G.apse);
+    for (const y of [2.0, 4.38]) sector(12.985, 13, a0 + 1.6, a1 - 1.6, y, y + 1.35, mats.ovenGlow || M('ovenGlow', 0x3a1606, .2, 0, { emissive: 0xd86a1c, emissiveIntensity: .45 }), G.apse); })();
+  // fridge, panelled, pale end
+  feat = 'fridge'; (function () { const [a0, a1] = I.fridge, m = mats.bake2; sector(13.1, 15.15, a0, a1, 0, 7.75, mats.bake3, G.apse); const c = (a0 + a1) / 2; for (const [p, q] of [[a0 + .1, c - .08], [c + .08, a1 - .02]]) { sector(13, 13.1, p, q, 2.3, 6.9, m, G.apse); sector(13, 13.1, p, q, 6.96, 7.75, m, G.apse); } sector(13, 13.1, a0 + .1, a1 - .02, .2, 2.24, m, G.apse);
+    for (const a of [c - .75, c + .75]) { const p = P(12.87, a); cyl(.035, .035, 2.6, mats.copper, p[0], 4.5, p[1], G.apse, 16); for (const y of [3.3, 5.7]) { const q = P(12.94, a), o = cyl(.025, .025, .16, mats.copper, q[0], y, q[1], G.apse, 12); o.rotation.z = Math.PI / 2; o.rotation.y = a * D2R; } } })();
+  // things on the counter
+  feat = 'base'; (function () { for (const [a, r, h, w, m] of [[79, 14.6, .9, .24, 'bake3'], [81, 14.75, .65, .2, 'cobalt'], [99.6, 14.7, .75, .24, 'dough'], [101.7, 14.6, .5, .28, 'bake12'], [130, 14.65, 1.0, .2, 'bake9'], [128, 14.8, .6, .26, 'cobalt']]) { const p = P(r, a); cyl(w * .72, w, h, mats[m], p[0], 3.06 + h / 2, p[1], G.apse, 40); } })();
+  // ---------------------------------------------------------------- column, ribs, crescent skylight
+  feat = 'column'; cyl(.46, .46, 7, mats.rib, CX, 3.5, CZ, G.hub, 48);
+  feat = 'ribs'; const ribEnd = a => { a = (a + 360) % 360; if (a > 65 && a < 145.5) return [15.1, .5]; if (a >= 145.5 && a < 262) return [10.9, 0]; return [Math.min(6.2 / Math.max(.05, Math.cos(a * D2R)), 7.2), 0]; };
+  for (let i = 0; i < 48; i++) { const a = i * 7.5 + 3.3, [L, d] = ribEnd(a), sh = new THREE.Shape(); sh.moveTo(.2, H - .02); sh.lineTo(.2, 5.6); sh.lineTo(.52, 5.6); sh.bezierCurveTo(.75, 8.3, 2.2, H - 1.05, d ? 6.5 : L * .55, H - (d ? .62 : .42)); if (d) sh.lineTo(L, H - d); else sh.lineTo(L, H - .05); sh.lineTo(L, H - .02);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: .13, bevelEnabled: false, curveSegments: 40 }); g.translate(0, 0, -.065); const o = mesh(g, mats.rib, G.ceil); o.position.set(CX, 0, CZ); o.rotation.y = a * D2R; }
+  feat = ''; (function () { // ceiling slab with a crescent of glass over the part pushed into the garage
+    const s = new THREE.Shape([[157, 165], [470, 165], ...arc(15.65, 146, 64.5).map(p => [p[0] / S + 505, p[1] / S + 400]), [1113, -60], [1113, 948], [157, 948]].map(q => new THREE.Vector2(wx(q[0]), -wz(q[1]))));
+    const bay = new THREE.Shape([[165, 285], [165, 548], [72, 478], [72, 355]].map(q => new THREE.Vector2(wx(q[0]), -wz(q[1]))));
+    const ho = new THREE.Path([...arc(14.9, 79, 131.5), ...Array.from({ length: 40 }, (_, i) => { const t = i / 39, a = 131.5 + (79 - 131.5) * t; return P(14.9 - 3.6 * Math.sin(Math.PI * t), a); }).slice(1, -1)].map(p => new THREE.Vector2(p[0], -p[1]))); s.holes.push(ho);
+    for (const [q, y] of [[s, H], [bay, 8.5]]) { const g = new THREE.ExtrudeGeometry(q, { depth: .35, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); mesh(g, mats.ceiling, G.ceil); }
+    const gl = new THREE.ShapeGeometry(new THREE.Shape(ho.getPoints())); gl.rotateX(-Math.PI / 2); gl.translate(0, H + .3, 0); mesh(gl, mats.sky, G.ceil); })();
+  // ---------------------------------------------------------------- fixed hub around the column: mixer on its lift, power for the island
+  feat = 'hub'; (function () { const A = -15, lob = P(2.6, A), o = [], ly = 2.62; const c = Math.cos, s = Math.sin;
+    const hull = (r0, r1) => { const al = Math.acos((r0 - r1) / 2.6) / D2R, q = []; for (let a = A + al; a <= A + 360 - al + .01; a += 3) q.push([CX + r0 * c(a * D2R), CZ - r0 * s(a * D2R)]); for (let a = A - al; a <= A + al + .01; a += 3) q.push([lob[0] + r1 * c(a * D2R), lob[1] - r1 * s(a * D2R)]); return q; };
+    prism(hull(1.62, 1.22), 0, .3, mats.dark, G.hub); prism(hull(1.72, 1.32), .3, ly - .14, mats.basalt, G.hub); prism(hull(1.78, 1.38), ly - .14, ly, mats.copper, G.hub);
+    feat = 'lift'; const sm = new THREE.Group(); sm.position.set(lob[0], ly + .04, lob[1]); sm.rotation.y = -60 * D2R; G.hub.add(sm); cyl(1.02, 1.02, .05, mats.steel, lob[0], ly + .02, lob[1], G.hub, 60);
+    box(.76, .30, 1.18, mats.mixerRed, 0, .22, -.02, sm); box(.68, .88, .56, mats.mixerRed, 0, .80, -.32, sm); box(.70, .30, 1.16, mats.mixerRed, 0, 1.32, -.02, sm);
+    for (const [x, z] of [[-.28, -.44], [.28, -.44], [-.28, .42], [.28, .42]]) cyl(.065, .075, .07, mats.dark, x, .035, z, sm, 12);
+    cyl(.32, .33, .12, mats.steel, 0, .43, .28, sm); cyl(.42, .38, .56, mats.steel, 0, .74, .28, sm); cyl(.385, .385, .02, mats.dough, 0, 1.012, .28, sm); const rm = mesh(new THREE.TorusGeometry(.415, .024, 10, 40), mats.steel, sm); rm.rotation.x = Math.PI / 2; rm.position.set(0, 1.02, .28); cyl(.03, .03, .3, mats.steel, 0, 1.1, .22, sm, 12);
+    box(.03, .5, .17, mats.dark, .36, .8, -.3, sm); })();
+  // ---------------------------------------------------------------- the hand: a swinging island with no plumbing in it
+  feat = 'island'; const isl = G.island; isl.position.set(CX, 0, CZ);
+  const hw = x => { const t = Math.min(1, Math.max(0, (x - 1.9) / 5.2)); return 1.12 + .98 * (t * t * (3 - 2 * t)); };
+  function blade(inset, left) { // outline in island space: +x out from the column, +y = stool side. left = how far the stool side is pulled in
+    const q = [], r0 = 1.92 + inset, rE = R.hand - inset, lf = y => y - inset - left; 
+    for (let a = -36; a <= 36; a += 4) { const y = r0 * Math.sin(a * D2R); if (y < lf(1.12) + .02) q.push([r0 * Math.cos(a * D2R), y]); }
+    q.reverse(); // from stool side to cook side
+    const A = []; for (let x = 2.1; x <= 7.2; x += .3) A.push([x, -(hw(x) - inset)]);
+    const yl = -(hw(7.2) - inset), yr = lf(hw(7.2)), cr = .8, tip = (y0, s) => { const r = []; const xe = Math.sqrt(rE * rE - (y0 - s * cr) * (y0 - s * cr)); for (let k = 0; k <= 10; k++) { const t = k / 10 * Math.PI / 2; r.push([xe - cr + cr * Math.sin(t), y0 - s * cr + s * cr * Math.cos(t)]); } return r; };
+    const T0 = tip(yl, -1), T1 = tip(yr, 1).reverse(), y0 = T0[10][1], y1 = T1[0][1], E = []; for (let k = 1; k < 16; k++) { const y = y0 + (y1 - y0) * k / 16; E.push([Math.sqrt(rE * rE - y * y), y]); }
+    const B = []; for (let x = 7.2; x >= 2.1; x -= .3) B.push([x, lf(hw(x))]);
+    return [...q, ...A, ...T0, ...E, ...T1, ...B];
+  }
+  const L2 = q => q.map(p => [p[0], -p[1]]);
+  prism(L2(blade(0, 0)), 2.78, 3.06, mats.cobalt, isl);
+  prism(L2(blade(.16, 1.16)), .32, 2.78, mats.ash, isl); prism(L2(blade(.36, 1.2)), .1, .32, mats.dark, isl);
+  for (let x = 2.9; x < 8; x += .2) { const m = box(.012, 2.3, .03, mats.dark, x, 1.55, hw(x) - .17, isl); m.rotation.y = x < 7 ? -Math.atan((hw(x + .05) - hw(x - .05)) / .1) : 0; }   // stave joints, cook side
+  (function () { const a = 9.5, o = [], i = []; for (let k = -a; k <= a; k += 1) { o.push([R.hand * Math.cos(k * D2R), -R.hand * Math.sin(k * D2R)]); i.push([(R.hand - .26) * Math.cos(k * D2R), -(R.hand - .26) * Math.sin(k * D2R)]); } prism([...o, ...i.reverse()], .09, 2.8, mats.cobalt, isl); })();
+  for (const y of [-.55, .1]) { const w = cyl(.17, .17, .1, mats.steel, R.track, .17, -y, isl, 28); w.rotation.x = Math.PI / 2; w.rotation.z = Math.PI / 2; w.rotation.set(0, 0, Math.PI / 2); }
+  feat = 'stools'; for (const x of [3.55, 5.3, 7.05]) { const ys = hw(x) + .42, yb = hw(x) - 1.3, g = new THREE.Group(); isl.add(g); pipe([[x, 1.0, -yb], [x, .78, -(yb + .5)], [x, .78, -(ys - .35)], [x, 1.05, -ys], [x, 2.0, -ys]], .06, mats.copper, g); cyl(.56, .5, .2, mats.leather, x, 2.1, -ys, g, 56); cyl(.3, .3, .05, mats.copper, x, 1.98, -ys, g); pipe([[x - .5, 2.2, -(ys + .28)], [x - .42, 2.62, -(ys + .44)], [x, 2.7, -(ys + .58)], [x + .42, 2.62, -(ys + .44)], [x + .5, 2.2, -(ys + .28)]], .07, mats.leather, g); }
+  // on the hand: bread, a board, bowls
+  feat = 'island'; const top = 3.06; cyl(.62, .62, .07, mats.ash, 7.2, top + .035, .55, isl, 60); { const h = box(1.1, .07, .26, mats.ash, 6.2, top + .035, .42, isl); h.rotation.y = .1; }
+  for (const [x, z, r] of [[7.05, .42, .3], [7.5, .78, .25]]) { const o = mesh(new THREE.SphereGeometry(r, 40, 24), mats.bread, isl); o.scale.set(1.15, .68, .95); o.position.set(x, top + .07 + r * .6, z); }
+  { const b = mesh(new THREE.LatheGeometry([[0, 0], [.26, 0], [.44, .16], [.52, .36], [.48, .36], [.4, .19], [.22, .06], [0, .05]].map(q => new THREE.Vector2(...q)), 56), mats.dough, isl); b.position.set(4.3, top, .35); cyl(.44, .42, .04, mats.linen, 4.3, top + .24, .35, isl, 48); }
+  for (const [x, z] of [[3.6, -.85], [5.3, -1.25], [7.05, -1.35]]) { cyl(.42, .36, .05, mats.linen, x, top + .025, z, isl, 48); cyl(.13, .1, .3, mats.bake9, x + .55, top + .15, z + .12, isl, 28); }
+  feat = ''; box(70, .1, 60, mats.grass, wx(-900), -.75, wz(400), G.outside);
+
+  // today's walls and doors that this design removes or moves (red, hidden unless switched on)
+  const oldG = new THREE.Group(); oldG.visible = false; scene.add(oldG); const oldMat = new THREE.MeshStandardMaterial({ color: 0xd9281c, roughness: .7, transparent: true, opacity: .62 });
+  for (const [a, b, c, d, h] of [[462, 165, 896, 181, 8], [265, 277, 438, 293, 8], [424, 259, 438, 277, 8], [880, 181, 896, 390, 8], [478, 528, 494, 562, 8], [444, 181, 542, 187, 6.75]]) wall(a, b, c, d, 0, h, oldG, oldMat);
+
+  const api = window.KITCHEN = { C, R, ITEMS, STOPS, P, blade, S, oldG, setAngle(a) { isl.rotation.y = a * D2R; api.angle = a; }, angle: 118, G, mats, scene };
+  // three.js r128 wants linear colours
+  if (!window.EXPORT) for (const k in mats) { mats[k].color.convertSRGBToLinear(); mats[k].emissive.convertSRGBToLinear(); mats[k].metalness = Math.min(.25, mats[k].metalness); }
+  api.setAngle(typeof window.START_ANGLE === 'number' ? window.START_ANGLE : 118);
+  if (window.EXPORT) return;
+  // ================================================================ viewer
+  const el = document.getElementById('view'), renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); el.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xf4f7ff, 0xb9a387, .78)); const sun = new THREE.DirectionalLight(0xfff0da, 1.15); sun.position.set(CX + 7, 30, CZ + 9); sun.target.position.set(CX - 4, 0, CZ - 4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 80 }); sun.shadow.bias = -.0006; scene.add(sun, sun.target);
+  const cam = new THREE.PerspectiveCamera(50, 1, .1, 400);
+  // words inlaid in the floor
+  for (const [n, a] of STOPS) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#7d5a1e'; x.font = '700 92px "Avenir Next",Avenir,"Segoe UI",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n.toUpperCase(), 256, 68); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .65), new THREE.MeshBasicMaterial({ map: t, transparent: true })), p = P(9.72, a); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, (a - 90) * D2R, 0); m.position.set(p[0], .02, p[1]); scene.add(m); }
+  // dimensions, worked out from the same numbers the model is built from
+  const dimG = new THREE.Group(); scene.add(dimG); const tags = [], lm = new THREE.LineBasicMaterial({ color: 0x171a22, depthTest: false });
+  const ftin = f => { const i = Math.round(f * 12); return Math.floor(i / 12) + "' " + i % 12 + '"'; };
+  function dim(a, b, y, text) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0], y, a[1]), new THREE.Vector3(b[0], y, b[1])]), l = new THREE.Line(g, lm); l.renderOrder = 9; dimG.add(l); const t = document.createElement('div'); t.className = 'tag'; t.textContent = text; document.body.appendChild(t); tags.push([t, new THREE.Vector3((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2)]); }
+  dim(P(9, 104), P(12.95, 104), 3.2, ftin(3.95) + ' aisle'); dim(P(0, 0), P(9, 262), .1, ftin(9) + ' swing'); dim(P(9, 187), px([486, 562]), .1, "3' 0\" at the tightest");
+  dimG.visible = false; const VIEWS = { 'Eye level': [[wx(560), 5.6, wz(770)], [wx(815), 4.4, wz(300)]], 'From above': [[wx(640), 44, wz(440)], [wx(640), 0, wz(405)]], 'Oven end': [[wx(700), 5.5, wz(400)], [wx(1010), 3.9, wz(90)]], 'From the window': [[wx(200), 5.4, wz(430)], [wx(900), 4.3, wz(330)]] };
+  let tgt = new THREE.Vector3(), az = 0, po = 1, di = 10, ceil = true, dims = false, goal = null, angGoal = 118;
+  const put = () => { po = Math.min(1.62, Math.max(.01, po)); di = Math.min(70, Math.max(2, di)); cam.position.set(tgt.x + di * Math.sin(po) * Math.sin(az), tgt.y + di * Math.cos(po), tgt.z + di * Math.sin(po) * Math.cos(az)); cam.lookAt(tgt); };
+  const sph = ([p, t]) => { const d = new THREE.Vector3(...p).sub(new THREE.Vector3(...t)), L = d.length(); return { t: new THREE.Vector3(...t), di: L, po: Math.max(.01, Math.acos(d.y / L)), az: Math.atan2(d.x, d.z) }; };
+  const vb = document.getElementById('views'), vbs = {}; function mk(n, f, p) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', f); p.appendChild(b); return b; }
+  const go = (n, now) => { const g = sph(VIEWS[n]); if (n === 'From above' && innerWidth < innerHeight) g.di *= 1.75; else if (innerWidth < innerHeight) g.di *= 1.15; while (g.az - az > Math.PI) g.az -= 2 * Math.PI; while (g.az - az < -Math.PI) g.az += 2 * Math.PI; goal = g; if (now) { tgt.copy(g.t); az = g.az; po = g.po; di = g.di; goal = null; } for (const k in vbs) vbs[k].setAttribute('aria-pressed', k === n); ceil = n !== 'From above'; syncC(); };
+  const syncC = () => { G.ceil.visible = ceil; if (cb) cb.setAttribute('aria-pressed', ceil); }; let cb = null;
+  for (const n in VIEWS) vbs[n] = mk(n, () => go(n), vb); cb = mk('Ceiling', () => { ceil = !ceil; syncC(); }, vb); const db = mk('Dimensions', () => { dims = !dims; dimG.visible = dims; db.setAttribute('aria-pressed', dims); }, vb); db.setAttribute('aria-pressed', false);
+  const sl = document.getElementById('ang'), sb = document.getElementById('stops'), sbs = STOPS.map(([n, a]) => [mk(n, () => { angGoal = a; sl.value = a; mark(); }, sb), a]); const mark = () => sbs.forEach(([b, a]) => b.setAttribute('aria-pressed', Math.abs(angGoal - a) < 1)); sl.addEventListener('input', () => { angGoal = +sl.value; mark(); }); mark();
+  const pt = new Map(); let pinch = 0; el.addEventListener('pointerdown', e => { pt.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); goal = null; pinch = 0; }); const up = e => { pt.delete(e.pointerId); pinch = 0; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('pointermove', e => { const q = pt.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) di *= pinch / d; pinch = d; } else if (e.shiftKey || e.buttons === 2) { const k = di * .0014, r = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az)), f = new THREE.Vector3(Math.sin(az), 0, Math.cos(az)); tgt.addScaledVector(r, -dx * k).addScaledVector(f, -dy * k); } else { az -= dx * .005; po -= dy * .004; } put(); });
+  el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { e.preventDefault(); goal = null; di *= Math.exp(e.deltaY * .001); put(); }, { passive: false });
+  const size = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 68 : 54; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size(); go('Eye level', true); put();
+
+  // ---- Viewer hook: messages from ../index.html switch features; "From above" shares its camera with the other options ----
+  cb.style.display = db.style.display = 'none'; go('Eye level', true); put();
+  let shared = null, want = true, above = false;
+  for (const n in VIEWS) vbs[n].addEventListener('click', () => { above = n === 'From above'; ceil = want && !above; syncC(); });
+  const hemi = scene.children.find(o => o.isHemisphereLight), glow = new THREE.PointLight(0xffc98a, 0, 30, 1.6); glow.position.set(CX - 5, 8.5, CZ - 5); scene.add(glow);
+  const evening = on => { sun.intensity = on ? .1 : 1.15; hemi.intensity = on ? .3 : .78; glow.intensity = on ? 1.5 : 0; scene.background.set(on ? 0x2a3140 : 0xcfd6da); mats.sky.emissiveIntensity = on ? .04 : .7; mats.sky.color.set(on ? 0x1b2436 : 0xdceefa); mats.ovenGlow.emissiveIntensity = on ? 1 : .45; };
+  addEventListener('message', e => {
+    if (e.source !== parent || !e.data) return;
+    const s = e.data.state;
+    if (s) {
+      scene.traverse(o => { const f = o.userData.feat; if (f && f in s) o.visible = s[f]; });
+      api.oldG.visible = !!s.oldwalls; dims = !!s.dims; dimG.visible = dims; want = s.ceiling; ceil = want && !above; syncC(); evening(!!s.evening);
+    }
+    if (e.data.cam) shared = e.data.cam;
+    if (e.data.ask === 'cam') parent.postMessage({ cam: above ? [tgt.x, tgt.y, tgt.z, Math.min(50, di), az, Math.max(.06, po)] : shared, id: e.data.id }, '*');
+  });
+  parent.postMessage({ ready: true }, '*');
+  (function loop() { requestAnimationFrame(loop); const d = angGoal - api.angle; if (Math.abs(d) > .02) api.setAngle(api.angle + Math.sign(d) * Math.min(Math.abs(d), Math.max(.05, Math.abs(d) * .07))); if (goal) { tgt.lerp(goal.t, .09); az += (goal.az - az) * .09; po += (goal.po - po) * .09; di += (goal.di - di) * .09; put(); if (Math.abs(goal.di - di) < .01 && tgt.distanceTo(goal.t) < .01) goal = null; } for (const [t, v] of tags) { const q = v.clone().project(cam), on = dims && q.z < 1; t.style.display = on ? '' : 'none'; if (on) { t.style.left = (q.x + 1) / 2 * innerWidth + 'px'; t.style.top = (1 - q.y) / 2 * innerHeight + 'px'; } } renderer.render(scene, cam); })();
+})();
+</script>
+</body>
+</html>
